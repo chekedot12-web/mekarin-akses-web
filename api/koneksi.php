@@ -1,23 +1,31 @@
 <?php
-// Koneksi Database menggunakan PDO PostgreSQL (Supabase / Vercel Environment)
-$host = getenv('DB_HOST') ?: 'localhost';
-$port = getenv('DB_PORT') ?: '5432';
-$dbname = getenv('DB_DATABASE') ?: getenv('DB_NAME') ?: 'db_mekarin';
-$username = getenv('DB_USERNAME') ?: 'postgres';
-$password = getenv('DB_PASSWORD') ?: '';
+$host = trim($_ENV['DB_HOST'] ?? $_SERVER['DB_HOST'] ?? getenv('DB_HOST') ?: 'aws-1-ap-northeast-1.pooler.supabase.com');
+$port = trim($_ENV['DB_PORT'] ?? $_SERVER['DB_PORT'] ?? getenv('DB_PORT') ?: '5432');
+$db   = trim($_ENV['DB_NAME'] ?? $_SERVER['DB_NAME'] ?? getenv('DB_NAME') ?: 'postgres');
+$user = trim($_ENV['DB_USER'] ?? $_SERVER['DB_USER'] ?? getenv('DB_USER') ?: 'postgres.yiihudcrboqbgcfmpzxx');
+$pass = trim($_ENV['DB_PASS'] ?? $_SERVER['DB_PASS'] ?? getenv('DB_PASS') ?: '');
 
 try {
-    $dsn = "pgsql:host=$host;port=$port;dbname=$dbname";
-    $options = [
+    $tenant = 'yiihudcrboqbgcfmpzxx';
+    if (strpos($user, '.') !== false) {
+        $parts = explode('.',$user, 2);
+        if (!empty($parts[1])) {
+            $tenant =$parts[1];
+        }
+    }
+
+    $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=require;options='--client_encoding=UTF8 -c project=$tenant'";
+
+    $pdo = new PDO($dsn, $user,$pass, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ];
-    $pdo = new PDO($dsn, $username, $password, $options);
-    $conn = $pdo; // Alias for compatibility with code expecting $conn as PDO
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+    ]);
+    $conn =$pdo;
 } catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Koneksi database gagal: ' . $e->getMessage()]);
-    exit();
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json');
+    }
+    die(json_encode(['error' => 'Koneksi database gagal: ' . $e->getMessage()]));
 }
 ?>
