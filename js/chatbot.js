@@ -300,18 +300,26 @@ function handleUserInput() {
             if (data.success) {
                 botResponseText = data.message;
                 addBotMsg(botResponseText);
-                loadOptions("start"); // Or a more appropriate state after API response
+                if (data.options && data.options.length > 0) {
+                    renderQuickReplies(data.options);
+                } else {
+                    loadOptions("start");
+                }
             } else {
                 botResponseText = data.message; // Fallback message from API
                 addBotMsg(botResponseText); 
-                loadOptions("start"); // Show general options
+                if (data.options && data.options.length > 0) {
+                    renderQuickReplies(data.options);
+                } else {
+                    loadOptions("start");
+                }
             }
             sendChatHistoryToBackend(input, botResponseText);
         } catch (error) {
             console.error('Error fetching from chatbot API:', error);
             botResponseText = "Maaf, terjadi kesalahan saat menghubungi asisten. Mohon coba lagi nanti.";
             addBotMsg(botResponseText);
-            loadOptions("start"); // Show general options
+            loadOptions("start");
             sendChatHistoryToBackend(input, botResponseText);
         }
     }, 600); 
@@ -319,6 +327,52 @@ function handleUserInput() {
 
 sendChat.onclick = handleUserInput; 
 chatInput.onkeypress = (e) => { if (e.key === "Enter") handleUserInput(); };
+
+function renderQuickReplies(options) {
+    if (!options || !Array.isArray(options) || options.length === 0) return;
+    const container = document.createElement("div");
+    container.className = "flex flex-wrap gap-2 mt-2 mb-4";
+    options.forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "px-4 py-2 bg-white/10 border border-white/20 rounded-xl text-[12px] font-bold hover:bg-gold-500 hover:text-purple-950 transition capitalize whitespace-nowrap";
+        b.innerText = opt;
+        b.onclick = () => {
+            addUserMsg(opt);
+            setTimeout(() => {
+                fetchQuickReplyResponse(opt);
+            }, 500);
+        };
+        container.appendChild(b);
+    });
+    msgD.appendChild(container);
+    msgD.scrollTop = msgD.scrollHeight;
+}
+
+async function fetchQuickReplyResponse(userText) {
+    try {
+        const response = await fetch('/api/api_chatbot.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: userText, action: 'get_bot_response' })
+        });
+        const data = await response.json();
+        if (data.success) {
+            addBotMsg(data.message.replace(/\n/g, "<br>"));
+            if (data.options && data.options.length > 0) {
+                renderQuickReplies(data.options);
+            }
+        } else {
+            addBotMsg(data.message.replace(/\n/g, "<br>"));
+            if (data.options && data.options.length > 0) {
+                renderQuickReplies(data.options);
+            }
+        }
+        sendChatHistoryToBackend(userText, data.message || data.message);
+    } catch (error) {
+        console.error('Error fetching quick reply response:', error);
+        addBotMsg("Maaf, terjadi kesalahan saat menghubungi asisten. Mohon coba lagi nanti.");
+    }
+}
 
 
 document.getElementById("close-chat").onclick = () => chatW.classList.add("hidden");
