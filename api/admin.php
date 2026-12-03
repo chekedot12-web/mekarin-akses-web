@@ -1,0 +1,631 @@
+<?php
+session_start();
+require_once 'koneksi.php';
+
+// Cek autentikasi login admin
+if (!isset($_SESSION['id_admin']) && !isset($_SESSION['admin_id']) && !isset($_SESSION['username'])) {
+    header("Location: login.php");
+    exit();
+}
+
+$id_admin = $_SESSION['id_admin'] ?? $_SESSION['admin_id'] ?? 1;
+$nama_admin = $_SESSION['nama_admin'] ?? $_SESSION['username'] ?? 'Administrator';
+$tab = $_GET['tab'] ?? 'beranda';
+$pesan = '';
+
+// ================== PROSES CRUD BERANDA ==================
+if (isset($_POST['update_beranda'])) {
+    $id_beranda = (int)$_POST['id_beranda'];
+    $judul = $_POST['judul'];
+    $deskripsi = $_POST['deskripsi'];
+    $banner = $_POST['banner'];
+
+    if ($id_beranda > 0) {
+        $stmt = $conn->prepare("UPDATE beranda SET judul=?, deskripsi=?, banner=?, id_admin=? WHERE id_beranda=?");
+        $stmt->execute([$judul, $deskripsi, $banner, $id_admin, $id_beranda]);
+    } else {
+        $stmt = $conn->prepare("INSERT INTO beranda (judul, deskripsi, banner, id_admin) VALUES (?, ?, ?, ?)");
+        $stmt->execute([$judul, $deskripsi, $banner, $id_admin]);
+    }
+    $pesan = "Data Beranda berhasil diperbarui!";
+    $tab = 'beranda';
+}
+
+// ================== PROSES CRUD LAYANAN ==================
+if (isset($_POST['simpan_layanan'])) {
+    $id_layanan = (int)$_POST['id_layanan'];
+    $nama_layanan = $_POST['nama_layanan'];
+    $deskripsi = $_POST['deskripsi'];
+
+    if ($id_layanan > 0) {
+        $stmt = $conn->prepare("UPDATE layanan SET nama_layanan=?, deskripsi=?, id_admin=? WHERE id_layanan=?");
+        $stmt->execute([$nama_layanan, $deskripsi, $id_admin, $id_layanan]);
+        $pesan = "Data Layanan berhasil diubah!";
+    } else {
+        $stmt = $conn->prepare("INSERT INTO layanan (nama_layanan, deskripsi, id_admin) VALUES (?, ?, ?)");
+        $stmt->execute([$nama_layanan, $deskripsi, $id_admin]);
+        $pesan = "Data Layanan berhasil ditambahkan!";
+    }
+    $tab = 'layanan';
+}
+if (isset($_GET['hapus_layanan'])) {
+    $id = (int)$_GET['hapus_layanan'];
+    $conn->exec("DELETE FROM layanan WHERE id_layanan=$id");
+    $pesan = "Data Layanan berhasil dihapus!";
+    $tab = 'layanan';
+}
+
+// ================== PROSES CRUD PAKET INTERNET ==================
+if (isset($_POST['simpan_paket'])) {
+    $id_paket = (int)$_POST['id_paket'];
+    $id_layanan = (int)$_POST['id_layanan'];
+    $nama_paket = $_POST['nama_paket'];
+    $kecepatan = $_POST['kecepatan'];
+    $harga = $_POST['harga'];
+    $keterangan = $_POST['keterangan'];
+
+    if ($id_paket > 0) {
+        $stmt = $conn->prepare("UPDATE paket_internet SET id_layanan=?, nama_paket=?, kecepatan=?, harga=?, keterangan=? WHERE id_paket=?");
+        $stmt->execute([$id_layanan, $nama_paket, $kecepatan, $harga, $keterangan, $id_paket]);
+        $pesan = "Data Paket Internet berhasil diubah!";
+    } else {
+        $stmt = $conn->prepare("INSERT INTO paket_internet (id_layanan, nama_paket, kecepatan, harga, keterangan) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$id_layanan, $nama_paket, $kecepatan, $harga, $keterangan]);
+        $pesan = "Data Paket Internet berhasil ditambahkan!";
+    }
+    $tab = 'paket';
+}
+if (isset($_GET['hapus_paket'])) {
+    $id = (int)$_GET['hapus_paket'];
+    $conn->exec("DELETE FROM paket_internet WHERE id_paket=$id");
+    $pesan = "Data Paket Internet berhasil dihapus!";
+    $tab = 'paket';
+}
+
+// ================== PROSES CRUD RIWAYAT CHAT ==================
+if (isset($_GET['hapus_riwayat'])) {
+    $id_chat = (int)$_GET['hapus_riwayat'];
+    $conn->exec("DELETE FROM riwayat_chat WHERE id_chat=$id_chat");
+    $pesan = "Riwayat chat berhasil dihapus!";
+    $tab = 'riwayat_chat';
+}
+if (isset($_GET['bersihkan_riwayat'])) {
+    $conn->exec("TRUNCATE TABLE riwayat_chat");
+    $pesan = "Semua riwayat chat berhasil dibersihkan!";
+    $tab = 'riwayat_chat';
+}
+
+// ================== PROSES CRUD MANAJEMEN USERS (ADMIN) ==================
+if (isset($_POST['simpan_admin'])) {
+    $id_admin_form = (int)$_POST['id_admin_form'];
+    $username = $_POST['username'];
+    $nama_admin_form = $_POST['nama_admin'];
+    $password = $_POST['password'];
+
+    if ($id_admin_form > 0) { // Update
+        $sql_update = "UPDATE admin SET nama_admin=?";
+        $params = [$nama_admin_form];
+        if (!empty($password)) {
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $sql_update .= ", password=?";
+            $params[] = $hashed_password;
+        }
+        $sql_update .= " WHERE id_admin=?";
+        $params[] = $id_admin_form;
+        $stmt = $conn->prepare($sql_update);
+        $stmt->execute($params);
+        $pesan = "Data Admin berhasil diperbarui!";
+    } else { // Create
+        $stmt = $conn->prepare("SELECT id_admin FROM admin WHERE username=?");
+        $stmt->execute([$username]);
+        if ($stmt->rowCount() > 0) {
+            $pesan = "Error: Username '$username' sudah terdaftar!";
+        } else {
+            $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = $conn->prepare("INSERT INTO admin (username, nama_admin, password) VALUES (?, ?, ?)");
+            $stmt->execute([$username, $nama_admin_form, $hashed_password]);
+            $pesan = "Admin baru berhasil ditambahkan!";
+        }
+    }
+    $tab = 'users';
+}
+
+if (isset($_GET['hapus_admin'])) {
+    $id_hapus = (int)$_GET['hapus_admin'];
+    $stmt = $conn->query("SELECT COUNT(*) as total FROM admin");
+    $row_total = $stmt->fetch(PDO::FETCH_ASSOC);
+    $total_admin = is_array($row_total) ? $row_total['total'] : 0;
+
+    if ($id_hapus == $id_admin) {
+        $pesan = "Error: Anda tidak dapat menghapus akun Anda sendiri yang sedang login!";
+    } elseif ($total_admin <= 1) {
+        $pesan = "Error: Tidak dapat menghapus admin terakhir!";
+    } else {
+        $conn->exec("DELETE FROM admin WHERE id_admin=$id_hapus");
+        $pesan = "Akun Admin berhasil dihapus!";
+    }
+    $tab = 'users';
+}
+
+// ================== PROSES CRUD CHATBOT ==================
+if (isset($_POST['simpan_chatbot'])) {
+    $id_chatbot = (int)$_POST['id_chatbot'];
+    $keyword = $_POST['keyword'];
+    $jawaban = $_POST['jawaban'];
+
+    if ($id_chatbot > 0) {
+        $stmt = $conn->prepare("UPDATE chatbot SET keyword=?, jawaban=?, id_admin=? WHERE id_chatbot=?");
+        $stmt->execute([$keyword, $jawaban, $id_admin, $id_chatbot]);
+        $pesan = "Aturan Chatbot berhasil diubah!";
+    } else {
+        $stmt = $conn->prepare("INSERT INTO chatbot (keyword, jawaban, id_admin) VALUES (?, ?, ?)");
+        $stmt->execute([$keyword, $jawaban, $id_admin]);
+        $pesan = "Aturan Chatbot baru berhasil ditambahkan!";
+    }
+    $tab = 'chatbot';
+}
+if (isset($_GET['hapus_chatbot'])) {
+    $id = (int)$_GET['hapus_chatbot'];
+    $conn->exec("DELETE FROM chatbot WHERE id_chatbot=$id");
+    $pesan = "Aturan Chatbot berhasil dihapus!";
+    $tab = 'chatbot';
+}
+
+// Ambil data untuk form edit jika ada parameter edit
+$edit_layanan = null;
+if (isset($_GET['edit_layanan'])) {
+    $stmt = $conn->prepare("SELECT * FROM layanan WHERE id_layanan=?");
+    $stmt->execute([(int)$_GET['edit_layanan']]);
+    $edit_layanan = $stmt->fetch(PDO::FETCH_ASSOC);
+}
+$edit_paket = null;
+if (isset($_GET['edit_paket'])) {
+    $stmt = $conn->prepare("SELECT * FROM paket_internet WHERE id_paket=?");
+    $stmt->execute([(int)$_GET['edit_paket']]);
+    $edit_paket = $stmt->fetch(PDO::FETCH_ASSOC);
+}
+$edit_chatbot = null;
+if (isset($_GET['edit_chatbot'])) {
+    $stmt = $conn->prepare("SELECT * FROM chatbot WHERE id_chatbot=?");
+    $stmt->execute([(int)$_GET['edit_chatbot']]);
+    $edit_chatbot = $stmt->fetch(PDO::FETCH_ASSOC);
+}
+$row_beranda = $conn->query("SELECT * FROM beranda LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+$data_beranda = $row_beranda ?: [];
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Mekarin Akses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        purple: { 900: '#4c1d95', 950: '#1e0a3d' },
+                        gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="bg-purple-950 text-white font-sans min-h-screen">
+
+    <!-- Navbar Admin -->
+    <nav class="glass border-b border-white/10 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-xl font-black uppercase tracking-tighter italic">Mekarin <span class="text-gold-500">Admin</span></span>
+                <span class="text-xs bg-gold-500/20 text-gold-400 px-3 py-1 rounded-full font-bold">Halo, <?= htmlspecialchars($nama_admin) ?></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="index.php" target="_blank" class="text-xs font-bold uppercase tracking-wider text-purple-200 hover:text-gold-400 transition">
+                    <i class="fas fa-external-link-alt mr-1"></i> Lihat Website
+                </a>
+                <a href="logout.php" class="px-4 py-2 bg-red-600/80 hover:bg-red-600 rounded-xl text-xs font-black uppercase tracking-wider transition">
+                    <i class="fas fa-sign-out-alt mr-1"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-10">
+        <?php if ($pesan): ?>
+            <div class="mb-6 p-4 rounded-2xl bg-green-500/20 border border-green-400/40 text-green-300 text-sm font-bold flex items-center justify-between">
+                <span><i class="fas fa-check-circle mr-2"></i><?= htmlspecialchars($pesan) ?></span>
+            </div>
+        <?php endif; ?>
+
+        <!-- Menu Navigasi Tab -->
+        <div class="flex flex-wrap gap-3 mb-8">
+            <a href="?tab=beranda" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'beranda' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-home mr-2"></i> Kelola Beranda
+            </a>
+            <a href="?tab=layanan" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'layanan' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-layer-group mr-2"></i> Kelola Layanan
+            </a>
+            <a href="?tab=paket" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'paket' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-wifi mr-2"></i> Kelola Paket Internet
+            </a>
+            <a href="?tab=chatbot" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'chatbot' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-robot mr-2"></i> Knowledge Base Chatbot
+            </a>
+            <a href="?tab=riwayat_chat" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'riwayat_chat' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-history mr-2"></i> Riwayat Chat
+            </a>
+            <a href="?tab=users" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'users' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-users-cog mr-2"></i> Manajemen Users
+            </a>
+        </div>
+
+        <!-- TAB 1: KELOLA BERANDA -->
+        <?php if ($tab == 'beranda'): ?>
+        <div class="glass p-8 rounded-3xl max-w-3xl">
+            <h2 class="text-xl font-black uppercase italic text-gold-400 mb-6">Pengaturan Konten Beranda</h2>
+            <form method="POST" class="space-y-5">
+                <input type="hidden" name="id_beranda" value="<?= $data_beranda['id_beranda'] ?? 0 ?>">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Judul Utama (Hero Title)</label>
+                    <input type="text" name="judul" required value="<?= htmlspecialchars($data_beranda['judul'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Deskripsi Singkat</label>
+                    <textarea name="deskripsi" rows="4" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($data_beranda['deskripsi'] ?? '') ?></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Nama File Banner</label>
+                    <input type="text" name="banner" value="<?= htmlspecialchars($data_beranda['banner'] ?? 'CS.jpg') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500">
+                </div>
+                <button type="submit" name="update_beranda" class="px-6 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">
+                    Simpan Perubahan Beranda
+                </button>
+            </form>
+        </div>
+        <?php endif; ?>
+
+        <!-- TAB 2: KELOLA LAYANAN -->
+        <?php if ($tab == 'layanan'): ?>
+        <div class="grid lg:grid-cols-3 gap-8">
+            <div class="glass p-6 rounded-3xl h-fit">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_layanan ? 'Edit Layanan' : 'Tambah Layanan' ?></h2>
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="id_layanan" value="<?= $edit_layanan['id_layanan'] ?? 0 ?>">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Nama Layanan</label>
+                        <input type="text" name="nama_layanan" required value="<?= htmlspecialchars($edit_layanan['nama_layanan'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Deskripsi Layanan</label>
+                        <textarea name="deskripsi" rows="3" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($edit_layanan['deskripsi'] ?? '') ?></textarea>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" name="simpan_layanan" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan</button>
+                        <?php if ($edit_layanan): ?>
+                            <a href="?tab=layanan" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4">Daftar Kategori Layanan</h2>
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
+                            <th class="py-3 px-2">No</th>
+                            <th class="py-3 px-2">Nama Layanan</th>
+                            <th class="py-3 px-2">Deskripsi</th>
+                            <th class="py-3 px-2 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <?php
+                        $no = 1;
+                        $q_layanan = $conn->query("SELECT * FROM layanan ORDER BY id_layanan DESC");
+                        while ($row = $q_layanan->fetch(PDO::FETCH_ASSOC)):
+                        ?>
+                        <tr>
+                            <td class="py-3 px-2"><?= $no++ ?></td>
+                            <td class="py-3 px-2 font-bold"><?= htmlspecialchars($row['nama_layanan']) ?></td>
+                            <td class="py-3 px-2 text-purple-200/80"><?= htmlspecialchars($row['deskripsi']) ?></td>
+                            <td class="py-3 px-2 text-right whitespace-nowrap space-x-2">
+                                <a href="?tab=layanan&edit_layanan=<?= $row['id_layanan'] ?>" class="text-gold-400 hover:underline text-xs font-bold">Edit</a>
+                                <a href="?tab=layanan&hapus_layanan=<?= $row['id_layanan'] ?>" onclick="return confirm('Hapus layanan ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- TAB 3: KELOLA PAKET INTERNET -->
+        <?php if ($tab == 'paket'): ?>
+        <div class="grid lg:grid-cols-3 gap-8">
+            <div class="glass p-6 rounded-3xl h-fit">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_paket ? 'Edit Paket Internet' : 'Tambah Paket Internet' ?></h2>
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="id_paket" value="<?= $edit_paket['id_paket'] ?? 0 ?>">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kategori Layanan</label>
+                        <select name="id_layanan" class="w-full bg-purple-900 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                            <?php
+                            $ql = $conn->query("SELECT * FROM layanan");
+                            while ($l = $ql->fetch(PDO::FETCH_ASSOC)):
+                            ?>
+                                <option value="<?= $l['id_layanan'] ?>" <?= ($edit_paket && is_array($edit_paket) && $edit_paket['id_layanan'] == $l['id_layanan']) ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($l['nama_layanan']) ?>
+                                </option>
+                            <?php endwhile; ?>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Nama Paket</label>
+                        <input type="text" name="nama_paket" placeholder="Contoh: Home Starter" required value="<?= htmlspecialchars($edit_paket['nama_paket'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kecepatan</label>
+                            <input type="text" name="kecepatan" placeholder="50 Mbps" required value="<?= htmlspecialchars($edit_paket['kecepatan'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Harga</label>
+                            <input type="text" name="harga" placeholder="Rp 250.000/bln" required value="<?= htmlspecialchars($edit_paket['harga'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Keterangan / Fitur</label>
+                        <textarea name="keterangan" rows="3" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($edit_paket['keterangan'] ?? '') ?></textarea>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" name="simpan_paket" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan Paket</button>
+                        <?php if ($edit_paket): ?>
+                            <a href="?tab=paket" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4">Daftar Paket Internet</h2>
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
+                            <th class="py-3 px-2">Paket</th>
+                            <th class="py-3 px-2">Kecepatan</th>
+                            <th class="py-3 px-2">Harga</th>
+                            <th class="py-3 px-2">Keterangan</th>
+                            <th class="py-3 px-2 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <?php
+                        $q_paket = $conn->query("SELECT * FROM paket_internet ORDER BY id_paket ASC");
+                        while ($row = $q_paket->fetch(PDO::FETCH_ASSOC)):
+                        ?>
+                        <tr>
+                            <td class="py-3 px-2 font-bold"><?= htmlspecialchars($row['nama_paket']) ?></td>
+                            <td class="py-3 px-2 text-gold-400 font-bold"><?= htmlspecialchars($row['kecepatan']) ?></td>
+                            <td class="py-3 px-2"><?= htmlspecialchars($row['harga']) ?></td>
+                            <td class="py-3 px-2 text-purple-200/80 text-xs"><?= htmlspecialchars($row['keterangan']) ?></td>
+                            <td class="py-3 px-2 text-right whitespace-nowrap space-x-2">
+                                <a href="?tab=paket&edit_paket=<?= $row['id_paket'] ?>" class="text-gold-400 hover:underline text-xs font-bold">Edit</a>
+                                <a href="?tab=paket&hapus_paket=<?= $row['id_paket'] ?>" onclick="return confirm('Hapus paket ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- TAB 4: KELOLA KNOWLEDGE BASE CHATBOT -->
+        <?php if ($tab == 'chatbot'): ?>
+        <div class="grid lg:grid-cols-3 gap-8">
+            <div class="glass p-6 rounded-3xl h-fit">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_chatbot ? 'Edit Aturan Chatbot' : 'Tambah Aturan Chatbot' ?></h2>
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="id_chatbot" value="<?= $edit_chatbot['id_chatbot'] ?? 0 ?>">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kata Kunci (pisahkan dengan koma)</label>
+                        <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot['keyword'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Jawaban Otomatis Chatbot</label>
+                        <textarea name="jawaban" rows="4" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($edit_chatbot['jawaban'] ?? '') ?></textarea>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" name="simpan_chatbot" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan Aturan</button>
+                        <?php if ($edit_chatbot): ?>
+                            <a href="?tab=chatbot" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4">Basis Pengetahuan Chatbot (Rule-Based)</h2>
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
+                            <th class="py-3 px-2">No</th>
+                            <th class="py-3 px-2">Keyword</th>
+                            <th class="py-3 px-2">Jawaban</th>
+                            <th class="py-3 px-2 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <?php
+                        $no = 1;
+                        $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
+                        while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)):
+                        ?>
+                        <tr>
+                            <td class="py-3 px-2"><?= $no++ ?></td>
+                            <td class="py-3 px-2 font-mono text-xs text-gold-400"><?= htmlspecialchars($row['keyword']) ?></td>
+                            <td class="py-3 px-2 text-purple-200/80 text-xs"><?= htmlspecialchars($row['jawaban']) ?></td>
+                            <td class="py-3 px-2 text-right whitespace-nowrap space-x-2">
+                                <a href="?tab=chatbot&edit_chatbot=<?= $row['id_chatbot'] ?>" class="text-gold-400 hover:underline text-xs font-bold">Edit</a>
+                                <a href="?tab=chatbot&hapus_chatbot=<?= $row['id_chatbot'] ?>" onclick="return confirm('Hapus aturan ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- TAB 6: MANAJEMEN USERS / ADMIN -->
+        <?php if ($tab == 'users'): ?>
+        <?php
+            $edit_admin = null;
+            if (isset($_GET['edit_admin'])) {
+                $stmt = $conn->prepare("SELECT * FROM admin WHERE id_admin=?");
+                $stmt->execute([(int)$_GET['edit_admin']]);
+                $edit_admin = $stmt->fetch(PDO::FETCH_ASSOC);
+            }
+        ?>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="glass p-6 rounded-3xl h-fit">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_admin ? 'Edit Data Admin' : 'Tambah Admin Baru' ?></h2>
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="id_admin_form" value="<?= $edit_admin['id_admin'] ?? 0 ?>">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Username</label>
+                        <input type="text" name="username" required <?= $edit_admin ? 'readonly' : '' ?> value="<?= htmlspecialchars($edit_admin['username'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500 <?= $edit_admin ? 'opacity-50 cursor-not-allowed' : '' ?>">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Nama Lengkap</label>
+                        <input type="text" name="nama_admin" required value="<?= htmlspecialchars($edit_admin['nama_admin'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Password <?= $edit_admin ? '<span class="text-[10px] text-purple-300 lowercase">(kosongkan jika tidak diganti)</span>' : '' ?></label>
+                        <input type="password" name="password" <?= $edit_admin ? '' : 'required' ?> class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" name="simpan_admin" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan</button>
+                        <?php if ($edit_admin): ?>
+                            <a href="?tab=users" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                        <?php endif; ?>
+                    </div>
+                </form>
+            </div>
+            <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4">Daftar Administrator</h2>
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
+                            <th class="py-3 px-2">No</th>
+                            <th class="py-3 px-2">Username</th>
+                            <th class="py-3 px-2">Nama Admin</th>
+                            <th class="py-3 px-2 text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <?php
+                        $no = 1;
+                        $q_users = $conn->query("SELECT * FROM admin ORDER BY id_admin ASC");
+                        while ($row = $q_users->fetch(PDO::FETCH_ASSOC)):
+                        ?>
+                        <tr>
+                            <td class="py-3 px-2"><?= $no++ ?></td>
+                            <td class="py-3 px-2 font-mono text-xs text-gold-400"><?= htmlspecialchars($row['username']) ?> <?= $row['id_admin'] == $id_admin ? '<span class="ml-1 px-2 py-0.5 bg-green-500/20 text-green-300 rounded-full text-[10px]">Anda</span>' : '' ?></td>
+                            <td class="py-3 px-2 text-xs"><?= htmlspecialchars($row['nama_admin']) ?></td>
+                            <td class="py-3 px-2 text-right whitespace-nowrap space-x-2">
+                                <a href="?tab=users&edit_admin=<?= $row['id_admin'] ?>" class="text-gold-400 hover:underline text-xs font-bold">Edit</a>
+                                <?php if ($row['id_admin'] != $id_admin): ?>
+                                    <a href="?tab=users&hapus_admin=<?= $row['id_admin'] ?>" onclick="return confirm('Hapus admin <?= htmlspecialchars($row['username']) ?>?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                        <?php endwhile; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- TAB 5: RIWAYAT PERCAKAPAN CHATBOT -->
+        <?php if ($tab == 'riwayat_chat'): ?>
+        <div class="glass p-6 rounded-3xl overflow-x-auto">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <h2 class="text-xl font-black uppercase italic text-gold-400">Riwayat Percakapan Chatbot</h2>
+                <div class="flex flex-wrap gap-3 w-full md:w-auto">
+                    <form method="GET" class="flex gap-2 flex-1 md:flex-initial">
+                        <input type="hidden" name="tab" value="riwayat_chat">
+                        <input type="text" name="search_chat" value="<?= htmlspecialchars($_GET['search_chat'] ?? '') ?>" placeholder="Cari pesan/sesi..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs outline-none focus:border-gold-500 w-full md:w-64">
+                        <button type="submit" class="px-4 py-2 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Cari</button>
+                    </form>
+                    <a href="?tab=riwayat_chat&bersihkan_riwayat=1" onclick="return confirm('Apakah Anda yakin ingin membersihkan SEMUA riwayat percakapan? Tindakan ini tidak dapat dibatalkan!')" class="px-4 py-2 bg-red-500/20 border border-red-500/40 text-red-300 font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-red-500/40 transition flex items-center">
+                        <i class="fas fa-trash-alt mr-2"></i> Bersihkan Semua
+                    </a>
+                </div>
+            </div>
+
+            <table class="w-full text-left text-sm">
+                <thead>
+                    <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
+                        <th class="py-3 px-2">No</th>
+                        <th class="py-3 px-2">Waktu</th>
+                        <th class="py-3 px-2">ID Sesi</th>
+                        <th class="py-3 px-2">Pertanyaan Pelanggan</th>
+                        <th class="py-3 px-2">Balasan Bot</th>
+                        <th class="py-3 px-2 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    <?php
+                    $no = 1;
+                    $search_chat = isset($_GET['search_chat']) ? $_GET['search_chat'] : '';
+                    $where_chat = $search_chat ? "WHERE pesan_user LIKE ? OR balasan_bot LIKE ? OR session_id LIKE ?" : "";
+                    if ($search_chat) {
+                        $q_chat = $conn->prepare("SELECT * FROM riwayat_chat $where_chat ORDER BY waktu DESC");
+                        $like = '%' . $search_chat . '%';
+                        $q_chat->execute([$like, $like, $like]);
+                    } else {
+                        $q_chat = $conn->query("SELECT * FROM riwayat_chat ORDER BY waktu DESC");
+                    }
+                    if (!$q_chat):
+                    ?>
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-red-400 text-xs font-bold">
+                            Gagal memuat data riwayat chat. Pastikan tabel <code>riwayat_chat</code> sudah dibuat di database.
+                        </td>
+                    </tr>
+                    <?php
+                    elseif ($q_chat->rowCount() > 0):
+                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)):
+                    ?>
+                    <tr>
+                        <td class="py-3 px-2"><?= $no++ ?></td>
+                        <td class="py-3 px-2 text-xs text-purple-200/70 whitespace-nowrap"><?= date('d/m/Y H:i', strtotime($row['waktu'])) ?></td>
+                        <td class="py-3 px-2 font-mono text-xs text-gold-400"><?= htmlspecialchars($row['session_id']) ?></td>
+                        <td class="py-3 px-2 text-xs"><?= htmlspecialchars($row['pesan_user']) ?></td>
+                        <td class="py-3 px-2 text-purple-200/80 text-xs"><?= nl2br(htmlspecialchars($row['balasan_bot'])) ?></td>
+                        <td class="py-3 px-2 text-right whitespace-nowrap">
+                            <a href="?tab=riwayat_chat&hapus_riwayat=<?= $row['id_chat'] ?>" onclick="return confirm('Hapus riwayat percakapan ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
+                        </td>
+                    </tr>
+                    <?php 
+                        endwhile;
+                    else:
+                    ?>
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-purple-200/50 text-xs italic">Belum ada riwayat percakapan atau tidak ditemukan.</td>
+                    </tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </main>
+</body>
+</html>
