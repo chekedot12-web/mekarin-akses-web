@@ -20,8 +20,12 @@ if (isset($input['action'])) {
             $botResponse = $input['balasan_bot'];
 
             try {
-                $stmt = $pdo->prepare("INSERT INTO riwayat_chat (session_id, pesan_user, balasan_bot) VALUES (?, ?, ?)");
-                $stmt->execute([$sessionId, $userMessage, $botResponse]);
+                $stmt = $pdo->prepare("INSERT INTO riwayat_chat (session_id, pesan_user, balasan_bot, id_admin) VALUES (:session_id, :pesan_user, :balasan_bot, 1)");
+                $stmt->execute([
+                    ':session_id' => $sessionId,
+                    ':pesan_user' => $userMessage,
+                    ':balasan_bot' => $botResponse,
+                ]);
                 $response['success'] = true;
                 $response['message'] = 'Chat history saved.';
             } catch (PDOException $e) {
@@ -33,40 +37,12 @@ if (isset($input['action'])) {
     } else if ($action === 'get_bot_response') {
         if (isset($input['message'])) {
             $userMessage = $input['message'];
-            $lowerMsg = strtolower($userMessage);
-            $complaintKeywords = ['gabisa', 'ga bisa', 'gak bisa', 'nggak bisa', 'tak bisa', 'tidak bisa', 'mati', 'rusak', 'gangguan', 'lemot', 'lambat', 'ngelag', 'rto', 'los', 'merah', 'kendala', 'bermasalah', 'error', 'trouble'];
-            $isComplaint = false;
-            foreach ($complaintKeywords as $ck) {
-                if (strpos($lowerMsg, $ck) !== false) {
-                    $isComplaint = true;
-                    break;
-                }
-            }
 
             try {
-                if ($isComplaint) {
-                    $stmt = $pdo->prepare("SELECT jawaban FROM chatbot WHERE (keyword ILIKE '%gangguan%' OR keyword ILIKE '%rusak%' OR keyword ILIKE '%mati%' OR keyword ILIKE '%los%' OR keyword ILIKE '%lemot%') AND ? ILIKE '%' || keyword || '%' ORDER BY LENGTH(keyword) DESC LIMIT 1");
-                    $stmt->execute([$lowerMsg]);
-                } else {
-                    $keywords = explode(' ', $lowerMsg);
-                    $likeConditions = [];
-                    $params = [];
-                    foreach ($keywords as $kw) {
-                        if (trim($kw) !== '') {
-                            $likeConditions[] = "keyword ILIKE ?";
-                            $params[] = '%' . trim($kw) . '%';
-                        }
-                    }
-                    if (!empty($likeConditions)) {
-                        $sql = "SELECT jawaban FROM chatbot WHERE " . implode(' OR ', $likeConditions) . " ORDER BY LENGTH(keyword) DESC LIMIT 1";
-                        $stmt = $pdo->prepare($sql);
-                        $stmt->execute($params);
-                    } else {
-                        $stmt = null;
-                    }
-                }
+                $stmt = $pdo->prepare("SELECT jawaban FROM chatbot WHERE :pesan ILIKE '%' || keyword || '%' ORDER BY LENGTH(keyword) DESC LIMIT 1");
+                $stmt->execute([':pesan' => $userMessage]);
 
-                if ($stmt && $stmt->rowCount() > 0) {
+                if ($stmt->rowCount() > 0) {
                     $row = $stmt->fetch();
                     $response['success'] = true;
                     $response['message'] = $row['jawaban'];
@@ -86,8 +62,8 @@ if (isset($input['action'])) {
 } else if (isset($input['message'])) { // Backward compatibility for old calls without action
     $userMessage = $input['message'];
     try {
-        $stmt = $pdo->prepare("SELECT jawaban FROM chatbot WHERE keyword ILIKE ? LIMIT 1");
-        $stmt->execute(['%' . $userMessage . '%']);
+        $stmt = $pdo->prepare("SELECT jawaban FROM chatbot WHERE :pesan ILIKE '%' || keyword || '%' ORDER BY LENGTH(keyword) DESC LIMIT 1");
+        $stmt->execute([':pesan' => $userMessage]);
 
         if ($stmt->rowCount() > 0) {
             $row = $stmt->fetch();
