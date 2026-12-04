@@ -219,7 +219,7 @@ $data_beranda = $row_beranda ?: [];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Admin - Mekarin Akses</title>
+    <title>Dashboard Admin - PT. Mekarin Akses Benjaya</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -238,60 +238,61 @@ $data_beranda = $row_beranda ?: [];
         .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
     </style>
 </head>
-<body class="bg-purple-950 text-white font-sans min-h-screen">
+<body class="bg-purple-950 text-white font-sans min-h-screen flex flex-col">
 
     <!-- Navbar Admin -->
-    <nav class="glass border-b border-white/10 sticky top-0 z-50">
+    <nav class="glass border-b border-white/10 sticky top-0 z-50 shrink-0">
         <div class="max-w-7xl mx-auto px-6 py-4 flex flex-wrap justify-between items-center gap-4">
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-3 shrink-0">
                 <span class="text-xl font-black uppercase tracking-tighter italic">Mekarin <span class="text-gold-500">Admin</span></span>
                 <span class="text-xs bg-gold-500/20 text-gold-400 px-3 py-1 rounded-full font-bold">Halo, <?= htmlspecialchars($nama_admin) ?></span>
             </div>
-            <div class="flex items-center gap-4">
-                <a href="index.php" target="_blank" class="text-xs font-bold uppercase tracking-wider text-purple-200 hover:text-gold-400 transition">
+            <div class="flex items-center gap-4 shrink-0">
+                <a href="index.php" target="_blank" class="text-xs font-bold uppercase tracking-wider text-purple-200 hover:text-gold-400 transition whitespace-nowrap">
                     <i class="fas fa-external-link-alt mr-1"></i> Lihat Website
                 </a>
-                <a href="logout.php" class="px-4 py-2 bg-red-600/80 hover:bg-red-600 rounded-xl text-xs font-black uppercase tracking-wider transition">
+                <a href="logout.php" class="px-4 py-2 bg-red-600/80 hover:bg-red-600 rounded-xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap">
                     <i class="fas fa-sign-out-alt mr-1"></i> Logout
                 </a>
             </div>
         </div>
     </nav>
 
-    <main class="max-w-7xl mx-auto px-6 py-10">
+    <main class="max-w-7xl mx-auto px-6 py-10 flex-1 min-w-0">
         <?php if ($pesan): ?>
-            <div class="mb-6 p-4 rounded-2xl bg-green-500/20 border border-green-400/40 text-green-300 text-sm font-bold flex items-center justify-between">
+            <div class="mb-6 p-4 rounded-2xl bg-green-500/20 border border-green-400/40 text-green-300 text-sm font-bold flex items-center justify-between shrink-0">
                 <span><i class="fas fa-check-circle mr-2"></i><?= htmlspecialchars($pesan) ?></span>
+                <button onclick="this.parentElement.remove()" class="ml-4 text-green-400 hover:text-white"><i class="fas fa-times"></i></button>
             </div>
         <?php endif; ?>
 
         <!-- Menu Navigasi Tab -->
-        <div class="flex flex-wrap gap-3 mb-8">
-            <a href="?tab=beranda" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'beranda' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-home mr-2"></i> Kelola Beranda
+        <div class="flex flex-wrap gap-2 mb-8 shrink-0">
+            <a href="?tab=beranda" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'beranda' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-home mr-1.5"></i> Beranda
             </a>
-            <a href="?tab=layanan" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'layanan' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-layer-group mr-2"></i> Kelola Layanan
+            <a href="?tab=layanan" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'layanan' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-layer-group mr-1.5"></i> Layanan
             </a>
-            <a href="?tab=paket" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'paket' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-wifi mr-2"></i> Kelola Paket Internet
+            <a href="?tab=paket" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'paket' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-wifi mr-1.5"></i> Paket Internet
             </a>
-            <a href="?tab=chatbot" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'chatbot' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-robot mr-2"></i> Knowledge Base Chatbot
+            <a href="?tab=chatbot" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'chatbot' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-robot mr-1.5"></i> Chatbot KB
             </a>
-            <a href="?tab=riwayat_chat" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'riwayat_chat' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-history mr-2"></i> Riwayat Chat
+            <a href="?tab=riwayat_chat" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'riwayat_chat' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-history mr-1.5"></i> Riwayat Chat
             </a>
-            <a href="?tab=users" class="px-5 py-3 rounded-2xl text-xs font-black uppercase tracking-wider transition <?= $tab == 'users' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-users-cog mr-2"></i> Manajemen Users
+            <a href="?tab=users" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'users' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
+                <i class="fas fa-users-cog mr-1.5"></i> Admin
             </a>
         </div>
 
         <!-- TAB 1: KELOLA BERANDA -->
         <?php if ($tab == 'beranda'): ?>
-        <div class="glass p-8 rounded-3xl max-w-3xl">
+        <div class="glass p-8 rounded-3xl max-w-3xl shrink-0">
             <h2 class="text-xl font-black uppercase italic text-gold-400 mb-6">Pengaturan Konten Beranda</h2>
-            <form method="POST" class="space-y-5">
+            <form method="POST" class="space-y-5 shrink-0">
                 <input type="hidden" name="id_beranda" value="<?= $data_beranda['id_beranda'] ?? 0 ?>">
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Judul Utama (Hero Title)</label>
@@ -305,7 +306,7 @@ $data_beranda = $row_beranda ?: [];
                     <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Nama File Banner</label>
                     <input type="text" name="banner" value="<?= htmlspecialchars($data_beranda['banner'] ?? 'CS.jpg') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500">
                 </div>
-                <button type="submit" name="update_beranda" class="px-6 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">
+                <button type="submit" name="update_beranda" class="px-6 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition whitespace-nowrap">
                     Simpan Perubahan Beranda
                 </button>
             </form>
@@ -314,10 +315,10 @@ $data_beranda = $row_beranda ?: [];
 
         <!-- TAB 2: KELOLA LAYANAN -->
         <?php if ($tab == 'layanan'): ?>
-        <div class="grid lg:grid-cols-3 gap-8">
+        <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_layanan ? 'Edit Layanan' : 'Tambah Layanan' ?></h2>
-                <form method="POST" class="space-y-4">
+                <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_layanan" value="<?= $edit_layanan['id_layanan'] ?? 0 ?>">
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Nama Layanan</label>
@@ -327,10 +328,10 @@ $data_beranda = $row_beranda ?: [];
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Deskripsi Layanan</label>
                         <textarea name="deskripsi" rows="3" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($edit_layanan['deskripsi'] ?? '') ?></textarea>
                     </div>
-                    <div class="flex gap-2">
-                        <button type="submit" name="simpan_layanan" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan</button>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="submit" name="simpan_layanan" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition whitespace-nowrap">Simpan</button>
                         <?php if ($edit_layanan): ?>
-                            <a href="?tab=layanan" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                            <a href="?tab=layanan" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase whitespace-nowrap">Batal</a>
                         <?php endif; ?>
                     </div>
                 </form>
@@ -343,7 +344,7 @@ $data_beranda = $row_beranda ?: [];
                             <th class="py-3 px-2">No</th>
                             <th class="py-3 px-2">Nama Layanan</th>
                             <th class="py-3 px-2">Deskripsi</th>
-                            <th class="py-3 px-2 text-right">Aksi</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/5">
@@ -370,10 +371,10 @@ $data_beranda = $row_beranda ?: [];
 
         <!-- TAB 3: KELOLA PAKET INTERNET -->
         <?php if ($tab == 'paket'): ?>
-        <div class="grid lg:grid-cols-3 gap-8">
+        <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_paket ? 'Edit Paket Internet' : 'Tambah Paket Internet' ?></h2>
-                <form method="POST" class="space-y-4">
+                <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_paket" value="<?= $edit_paket['id_paket'] ?? 0 ?>">
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kategori Layanan</label>
@@ -406,10 +407,10 @@ $data_beranda = $row_beranda ?: [];
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Keterangan / Fitur</label>
                         <textarea name="keterangan" rows="3" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($edit_paket['keterangan'] ?? '') ?></textarea>
                     </div>
-                    <div class="flex gap-2">
-                        <button type="submit" name="simpan_paket" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan Paket</button>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="submit" name="simpan_paket" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition whitespace-nowrap">Simpan Paket</button>
                         <?php if ($edit_paket): ?>
-                            <a href="?tab=paket" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                            <a href="?tab=paket" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase whitespace-nowrap">Batal</a>
                         <?php endif; ?>
                     </div>
                 </form>
@@ -423,7 +424,7 @@ $data_beranda = $row_beranda ?: [];
                             <th class="py-3 px-2">Kecepatan</th>
                             <th class="py-3 px-2">Harga</th>
                             <th class="py-3 px-2">Keterangan</th>
-                            <th class="py-3 px-2 text-right">Aksi</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/5">
@@ -450,10 +451,10 @@ $data_beranda = $row_beranda ?: [];
 
         <!-- TAB 4: KELOLA KNOWLEDGE BASE CHATBOT -->
         <?php if ($tab == 'chatbot'): ?>
-        <div class="grid lg:grid-cols-3 gap-8">
+        <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_chatbot ? 'Edit Aturan Chatbot' : 'Tambah Aturan Chatbot' ?></h2>
-                <form method="POST" class="space-y-4">
+                <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_chatbot" value="<?= $edit_chatbot['id_chatbot'] ?? 0 ?>">
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kata Kunci (pisahkan dengan koma)</label>
@@ -463,10 +464,10 @@ $data_beranda = $row_beranda ?: [];
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Jawaban Otomatis Chatbot</label>
                         <textarea name="jawaban" rows="4" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($edit_chatbot['jawaban'] ?? '') ?></textarea>
                     </div>
-                    <div class="flex gap-2">
-                        <button type="submit" name="simpan_chatbot" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan Aturan</button>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="submit" name="simpan_chatbot" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition whitespace-nowrap">Simpan Aturan</button>
                         <?php if ($edit_chatbot): ?>
-                            <a href="?tab=chatbot" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                            <a href="?tab=chatbot" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase whitespace-nowrap">Batal</a>
                         <?php endif; ?>
                     </div>
                 </form>
@@ -514,10 +515,10 @@ $data_beranda = $row_beranda ?: [];
                 $edit_admin = $stmt->fetch(PDO::FETCH_ASSOC);
             }
         ?>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_admin ? 'Edit Data Admin' : 'Tambah Admin Baru' ?></h2>
-                <form method="POST" class="space-y-4">
+                <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_admin_form" value="<?= $edit_admin['id_admin'] ?? 0 ?>">
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Username</label>
@@ -531,10 +532,10 @@ $data_beranda = $row_beranda ?: [];
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Password <?= $edit_admin ? '<span class="text-[10px] text-purple-300 lowercase">(kosongkan jika tidak diganti)</span>' : '' ?></label>
                         <input type="password" name="password" <?= $edit_admin ? '' : 'required' ?> class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
                     </div>
-                    <div class="flex gap-2">
-                        <button type="submit" name="simpan_admin" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Simpan</button>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="submit" name="simpan_admin" class="flex-1 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition whitespace-nowrap">Simpan</button>
                         <?php if ($edit_admin): ?>
-                            <a href="?tab=users" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase">Batal</a>
+                            <a href="?tab=users" class="px-4 py-3 glass rounded-xl text-xs font-bold uppercase whitespace-nowrap">Batal</a>
                         <?php endif; ?>
                     </div>
                 </form>
