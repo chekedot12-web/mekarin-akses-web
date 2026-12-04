@@ -98,7 +98,7 @@
                     </div>
                 </div>
                 <div class="absolute -left-4 sm:-left-10 top-10 glass rounded-2xl px-4 py-3 shadow-xl animate-pulse"><i class="fas fa-bolt text-gold-400 mr-2"></i><span class="text-sm font-bold">Fiber 100%</span></div>
-                <div class="absolute -right-2 sm:-right-8 bottom-24 glass rounded-2xl px-4 py-3 shadow-xl"><i class="fas fa-signal text-green-400 mr-2"></i><span class="text-sm font-bold">SLA 99.5%</span></div>
+                <div class="absolute -right-2 sm:-right-8 bottom-24 glass rounded-2xl px-4 py-3 shadow-xl"><i class="fas fa-infinity text-purple-400 mr-2"></i><span class="text-sm font-bold">Unlimited Tanpa FUP</span></div>
             </div>
         </div>
     </header>
@@ -114,7 +114,7 @@
                 <p class="text-white/90 text-lg mb-10 leading-relaxed">"Mendefinisikan ulang konektivitas digital dengan infrastruktur fiber optik murni FTTH."</p>
                 <div class="grid grid-cols-2 gap-4 text-center">
                     <div class="glass p-6 rounded-3xl"><div class="text-gold-500 text-3xl font-black mb-1 italic">100%</div><div class="text-xs uppercase font-black tracking-wide text-gold-300">Pure Fiber</div></div>
-                    <div class="glass p-6 rounded-3xl"><div class="text-gold-500 text-3xl font-black mb-1 italic">99.5%</div><div class="text-xs uppercase font-black tracking-wide text-gold-300">Uptime SLA</div></div>
+                    <div class="glass p-6 rounded-3xl"><div class="text-gold-500 text-3xl font-black mb-1 italic">99.5%</div><div class="text-xs uppercase font-black tracking-wide text-gold-300">Uptime SLA Bisnis</div></div>
                 </div>
             </div>
         </div>

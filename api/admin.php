@@ -269,29 +269,30 @@ $data_beranda = $row_beranda ?: [];
         <!-- Menu Navigasi Tab -->
         <div class="flex flex-wrap gap-2 mb-8 shrink-0">
             <a href="?tab=beranda" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'beranda' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-home mr-1.5"></i> Beranda
+                <i class="fas fa-home mr-1.5"></i> Teks Halaman Utama
             </a>
             <a href="?tab=layanan" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'layanan' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-layer-group mr-1.5"></i> Layanan
+                <i class="fas fa-layer-group mr-1.5"></i> Layanan & Solusi IT
             </a>
             <a href="?tab=paket" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'paket' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-wifi mr-1.5"></i> Paket Internet
+                <i class="fas fa-wifi mr-1.5"></i> Daftar Paket Internet
             </a>
             <a href="?tab=chatbot" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'chatbot' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-robot mr-1.5"></i> Chatbot KB
+                <i class="fas fa-robot mr-1.5"></i> Jawaban Chatbot
             </a>
             <a href="?tab=riwayat_chat" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'riwayat_chat' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-history mr-1.5"></i> Riwayat Chat
+                <i class="fas fa-history mr-1.5"></i> Riwayat Chat Pelanggan
             </a>
             <a href="?tab=users" class="px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wider transition whitespace-nowrap <?= $tab == 'users' ? 'bg-gold-500 text-purple-950 shadow-lg' : 'glass hover:bg-white/10' ?>">
-                <i class="fas fa-users-cog mr-1.5"></i> Admin
+                <i class="fas fa-users-cog mr-1.5"></i> Manajemen Admin
             </a>
         </div>
 
         <!-- TAB 1: KELOLA BERANDA -->
         <?php if ($tab == 'beranda'): ?>
         <div class="glass p-8 rounded-3xl max-w-3xl shrink-0">
-            <h2 class="text-xl font-black uppercase italic text-gold-400 mb-6">Pengaturan Konten Beranda</h2>
+            <h2 class="text-xl font-black uppercase italic text-gold-400 mb-1">Pengaturan Konten Beranda</h2>
+<p class="text-xs text-purple-300/70 mb-5">Mengubah judul, deskripsi, dan nama file banner yang ditampilkan di halaman utama website.</p>
             <form method="POST" class="space-y-5 shrink-0">
                 <input type="hidden" name="id_beranda" value="<?= $data_beranda['id_beranda'] ?? 0 ?>">
                 <div>
@@ -317,7 +318,8 @@ $data_beranda = $row_beranda ?: [];
         <?php if ($tab == 'layanan'): ?>
         <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
-                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_layanan ? 'Edit Layanan' : 'Tambah Layanan' ?></h2>
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_layanan ? 'Edit Layanan' : 'Tambah Layanan' ?></h2>
+<p class="text-xs text-purple-300/70 mb-4">Kelola daftar kategori layanan yang ditampilkan di halaman Layanan & Paket.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_layanan" value="<?= $edit_layanan['id_layanan'] ?? 0 ?>">
                     <div>
@@ -373,7 +375,8 @@ $data_beranda = $row_beranda ?: [];
         <?php if ($tab == 'paket'): ?>
         <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
-                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_paket ? 'Edit Paket Internet' : 'Tambah Paket Internet' ?></h2>
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_paket ? 'Edit Paket Internet' : 'Tambah Paket Internet' ?></h2>
+<p class="text-xs text-purple-300/70 mb-4">Kelola paket kecepatan dan harga yang ditampilkan di halaman paket internet.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_paket" value="<?= $edit_paket['id_paket'] ?? 0 ?>">
                     <div>
@@ -453,7 +456,8 @@ $data_beranda = $row_beranda ?: [];
         <?php if ($tab == 'chatbot'): ?>
         <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
-                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_chatbot ? 'Edit Aturan Chatbot' : 'Tambah Aturan Chatbot' ?></h2>
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_chatbot ? 'Edit Aturan Chatbot' : 'Tambah Aturan Chatbot' ?></h2>
+<p class="text-xs text-purple-300/70 mb-4">Kelola kata kunci dan jawaban otomatis chatbot untuk asisten virtual di website.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_chatbot" value="<?= $edit_chatbot['id_chatbot'] ?? 0 ?>">
                     <div>
@@ -517,7 +521,8 @@ $data_beranda = $row_beranda ?: [];
         ?>
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
-                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4"><?= $edit_admin ? 'Edit Data Admin' : 'Tambah Admin Baru' ?></h2>
+                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_admin ? 'Edit Data Admin' : 'Tambah Admin Baru' ?></h2>
+<p class="text-xs text-purple-300/70 mb-4">Kelola akun administrator yang memiliki akses ke halaman dashboard ini.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_admin_form" value="<?= $edit_admin['id_admin'] ?? 0 ?>">
                     <div>

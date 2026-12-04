@@ -123,7 +123,12 @@ if (isset($input['action'])) {
                 $msg = "✅ Layanan dipilih: *$layanan*\n\n";
 
                 if (stripos($layanan, 'wifi') !== false || stripos($layanan, 'internet') !== false) {
-                    $msg .= "📶 Paket WiFi tersedia:\n- 50 Mbps (Home Starter)\n- 200 Mbps (Business Pro)\n- 300 Mbps (Enterprise Dedicated)\n\n";
+                    $msg .= "📶 Paket WiFi tersedia:
+- 50 Mbps (Home Starter) — Unlimited, cocok untuk streaming 4K, WFH, dan CCTV rumah tanpa lemot
+- 200 Mbps (Business Pro) — Unlimited, untuk multi-perangkat dan usaha kecil
+- 300 Mbps (Enterprise Dedicated) — SLA 99.5% Uptime, jaminan stabilitas untuk operasional bisnis
+
+
                 } elseif (stripos($layanan, 'cctv') !== false) {
                     $msg .= "📹 Paket CCTV tersedia:\n- 2 Kamera\n- 4 Kamera\n- 8 Kamera\n- 16 Kamera\n- 32 Kamera\n\n";
                 }

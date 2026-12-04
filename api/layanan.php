@@ -225,6 +225,14 @@
 
                     <span class="inline-block rounded-full <?= $is_popular ? 'bg-gold-500/20' : 'bg-white/10' ?> px-4 py-1 text-xs font-black uppercase tracking-wider text-gold-400 mb-4 <?= $is_popular ? 'mt-2' : '' ?>"><?= htmlspecialchars($row['nama_paket']) ?></span>
 
+                    <?php
+                    $is_bisnis = stripos($row['nama_paket'], 'Business') !== false || stripos($row['nama_paket'], 'Enterprise') !== false || stripos($row['nama_paket'], 'Dedicated') !== false;
+                    if ($is_bisnis): ?>
+                        <span class="inline-block px-3 py-1 bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-black rounded-full mb-3 uppercase tracking-wider">SLA 99.5% • Paket Bisnis</span>
+                    <?php else: ?>
+                        <span class="inline-block px-3 py-1 bg-purple-500/20 border border-purple-500/40 text-purple-400 text-xs font-black rounded-full mb-3 uppercase tracking-wider">Unlimited • Paket Rumah</span>
+                    <?php endif; ?>
+
                     <div class="text-5xl font-black text-gold-500 mb-2 italic"><?= htmlspecialchars($kecepatan_clean) ?> <span class="text-base text-white uppercase">Mbps</span></div>
 
                     <p class="text-2xl font-black text-gold-400 mb-3">Rp <?= $harga_formatted ?> <span class="text-sm font-medium text-white/80">/ bulan</span></p>
@@ -282,6 +290,14 @@
                     <div>
 
                         <span class="inline-block rounded-full <?= $is_popular ? 'bg-gold-500/20' : 'bg-white/10' ?> px-4 py-1 text-xs font-black uppercase tracking-wider text-gold-400 mb-4 <?= $is_popular ? 'mt-2' : '' ?>"><?= htmlspecialchars($dp['nama_paket']) ?></span>
+
+                    <?php
+                    $is_bisnis_dp = stripos($dp['nama_paket'], 'Business') !== false || stripos($dp['nama_paket'], 'Enterprise') !== false || stripos($dp['nama_paket'], 'Dedicated') !== false;
+                    if ($is_bisnis_dp): ?>
+                        <span class="inline-block px-3 py-1 bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-black rounded-full mb-3 uppercase tracking-wider">SLA 99.5% • Paket Bisnis</span>
+                    <?php else: ?>
+                        <span class="inline-block px-3 py-1 bg-purple-500/20 border border-purple-500/40 text-purple-400 text-xs font-black rounded-full mb-3 uppercase tracking-wider">Unlimited • Paket Rumah</span>
+                    <?php endif; ?>
 
                         <div class="text-5xl font-black text-gold-500 mb-2 italic"><?= htmlspecialchars($kecepatan_clean) ?> <span class="text-base text-white uppercase">Mbps</span></div>
 
