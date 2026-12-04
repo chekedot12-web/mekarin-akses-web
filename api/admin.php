@@ -1,15 +1,30 @@
 <?php
-session_start();
 require_once 'koneksi.php';
 
-// Cek autentikasi login admin
-if (!isset($_SESSION['id_admin']) && !isset($_SESSION['admin_id']) && !isset($_SESSION['username'])) {
-    header("Location: login.php");
+$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_2026';
+
+// Helper function to check auth cookie
+function check_admin_auth($secret_key) {
+    if (!isset($_COOKIE['mekarin_admin'])) return false;
+    $parts = explode(':', $_COOKIE['mekarin_admin'], 2);
+    if (count($parts) !== 2) return false;
+    list($payload_b64, $signature) = $parts;
+    $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+    if (!hash_equals($expected_sig, $signature)) return false;
+    $payload = json_decode(base64_decode($payload_b64), true);
+    if (!$payload || !isset($payload['expires']) || $payload['expires'] < time()) return false;
+    return $payload;
+}
+
+$auth = check_admin_auth($secret_key);
+
+if (!$auth) {
+    header("Location: /login.php");
     exit();
 }
 
-$id_admin = $_SESSION['id_admin'] ?? $_SESSION['admin_id'] ?? 1;
-$nama_admin = $_SESSION['nama_admin'] ?? $_SESSION['username'] ?? 'Administrator';
+$id_admin = $auth['id_admin'] ?? 1;
+$nama_admin = $auth['nama_admin'] ?? $auth['username'] ?? 'Administrator';
 $tab = $_GET['tab'] ?? 'beranda';
 $pesan = '';
 
@@ -50,7 +65,8 @@ if (isset($_POST['simpan_layanan'])) {
 }
 if (isset($_GET['hapus_layanan'])) {
     $id = (int)$_GET['hapus_layanan'];
-    $conn->exec("DELETE FROM layanan WHERE id_layanan=$id");
+    $stmt = $conn->prepare("DELETE FROM layanan WHERE id_layanan=?");
+    $stmt->execute([$id]);
     $pesan = "Data Layanan berhasil dihapus!";
     $tab = 'layanan';
 }
@@ -77,7 +93,8 @@ if (isset($_POST['simpan_paket'])) {
 }
 if (isset($_GET['hapus_paket'])) {
     $id = (int)$_GET['hapus_paket'];
-    $conn->exec("DELETE FROM paket_internet WHERE id_paket=$id");
+    $stmt = $conn->prepare("DELETE FROM paket_internet WHERE id_paket=?");
+    $stmt->execute([$id]);
     $pesan = "Data Paket Internet berhasil dihapus!";
     $tab = 'paket';
 }
@@ -85,12 +102,14 @@ if (isset($_GET['hapus_paket'])) {
 // ================== PROSES CRUD RIWAYAT CHAT ==================
 if (isset($_GET['hapus_riwayat'])) {
     $id_chat = (int)$_GET['hapus_riwayat'];
-    $conn->exec("DELETE FROM riwayat_chat WHERE id_chat=$id_chat");
+    $stmt = $conn->prepare("DELETE FROM riwayat_chat WHERE id_chat=?");
+    $stmt->execute([$id_chat]);
     $pesan = "Riwayat chat berhasil dihapus!";
     $tab = 'riwayat_chat';
 }
 if (isset($_GET['bersihkan_riwayat'])) {
-    $conn->exec("TRUNCATE TABLE riwayat_chat");
+    $stmt = $conn->prepare("TRUNCATE TABLE riwayat_chat");
+    $stmt->execute();
     $pesan = "Semua riwayat chat berhasil dibersihkan!";
     $tab = 'riwayat_chat';
 }
@@ -141,7 +160,8 @@ if (isset($_GET['hapus_admin'])) {
     } elseif ($total_admin <= 1) {
         $pesan = "Error: Tidak dapat menghapus admin terakhir!";
     } else {
-        $conn->exec("DELETE FROM admin WHERE id_admin=$id_hapus");
+        $stmt = $conn->prepare("DELETE FROM admin WHERE id_admin=?");
+        $stmt->execute([$id_hapus]);
         $pesan = "Akun Admin berhasil dihapus!";
     }
     $tab = 'users';
@@ -166,7 +186,8 @@ if (isset($_POST['simpan_chatbot'])) {
 }
 if (isset($_GET['hapus_chatbot'])) {
     $id = (int)$_GET['hapus_chatbot'];
-    $conn->exec("DELETE FROM chatbot WHERE id_chatbot=$id");
+    $stmt = $conn->prepare("DELETE FROM chatbot WHERE id_chatbot=?");
+    $stmt->execute([$id]);
     $pesan = "Aturan Chatbot berhasil dihapus!";
     $tab = 'chatbot';
 }

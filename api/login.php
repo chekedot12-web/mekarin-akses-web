@@ -1,12 +1,12 @@
 <?php
 require_once 'koneksi.php';
 
-$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_change_in_production';
+$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_2026';
 
 // Helper function to check auth cookie
 function check_admin_auth($secret_key) {
-    if (!isset($_COOKIE['admin_auth'])) return false;
-    $parts = explode(':', $_COOKIE['admin_auth'], 2);
+    if (!isset($_COOKIE['mekarin_admin'])) return false;
+    $parts = explode(':', $_COOKIE['mekarin_admin'], 2);
     if (count($parts) !== 2) return false;
     list($payload_b64, $signature) = $parts;
     $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $signature = hash_hmac('sha256', $payload_b64, $secret_key);
             $cookie_value = $payload_b64 . ':' . $signature;
 
-            setcookie('admin_auth', $cookie_value, [
+            setcookie('mekarin_admin', $cookie_value, [
                 'expires'  => time() + (86400 * 7),
                 'path'     => '/',
                 'secure'   => true,
