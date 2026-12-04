@@ -29,8 +29,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
     <style>.glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
-
-    .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }</style>
+    .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }</style>
 
 </head>
 
@@ -176,7 +177,11 @@
 
         <div class="text-center mb-20 animate__animated animate__fadeInUp"><h2 class="text-4xl font-black tracking-tighter uppercase italic text-gold-500">Premium Connection Plans</h2></div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-32 items-stretch">
+        <div class="relative mb-32">
+            <button type="button" class="scroll-left hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full glass bg-purple-900/90 text-gold-400 items-center justify-center text-xl shadow-xl hover:bg-gold-500 hover:text-purple-950 transition"><i class="fas fa-chevron-left"></i></button>
+            <button type="button" class="scroll-right hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-20 w-12 h-12 rounded-full glass bg-purple-900/90 text-gold-400 items-center justify-center text-xl shadow-xl hover:bg-gold-500 hover:text-purple-950 transition"><i class="fas fa-chevron-right"></i></button>
+
+            <div class="package-slider-container flex justify-start lg:justify-center items-stretch gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-6 pt-8 px-4 no-scrollbar">
 
             <?php
 
@@ -279,7 +284,7 @@
 
                 ?>
 
-                <div class="glass p-8 md:p-10 rounded-[40px] <?= $is_popular ? 'border-gold-500 bg-purple-900/30 md:scale-105 shadow-2xl relative' : 'border-white/10 hover:border-gold-500 transition group' ?> text-center flex flex-col justify-between">
+                <div class="w-[285px] sm:w-[300px] shrink-0 snap-center glass p-8 md:p-10 rounded-[40px] <?= $is_popular ? 'border-gold-500 bg-purple-900/30 shadow-2xl relative' : 'border-white/10 hover:border-gold-500 transition group' ?> text-center flex flex-col justify-between">
 
                     <?php if ($is_popular): ?>
 
@@ -331,6 +336,7 @@
 
             <?php endif; ?>
 
+            </div>
         </div>
 
         <!-- Section Promo Bundling Hemat -->
@@ -730,6 +736,37 @@
     <script src="js/chatbot.js"></script>
 
     <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const containers = document.querySelectorAll('.package-slider-container');
+            containers.forEach(container => {
+                const wrapper = container.closest('.relative');
+                if (!wrapper) return;
+                const btnLeft = wrapper.querySelector('.scroll-left');
+                const btnRight = wrapper.querySelector('.scroll-right');
+                if (!btnLeft || !btnRight) return;
+
+                const updateButtons = () => {
+                    if (container.scrollWidth > container.clientWidth) {
+                        btnLeft.style.display = container.scrollLeft > 10 ? 'flex' : 'none';
+                        btnRight.style.display = container.scrollLeft < (container.scrollWidth - container.clientWidth - 10) ? 'flex' : 'none';
+                    } else {
+                        btnLeft.style.display = 'none';
+                        btnRight.style.display = 'none';
+                    }
+                };
+
+                container.addEventListener('scroll', updateButtons);
+                window.addEventListener('resize', updateButtons);
+                updateButtons();
+
+                btnLeft.addEventListener('click', () => {
+                    container.scrollBy({ left: -320, behavior: 'smooth' });
+                });
+                btnRight.addEventListener('click', () => {
+                    container.scrollBy({ left: 320, behavior: 'smooth' });
+                });
+            });
+        });
 
         document.querySelectorAll('.faq-toggle').forEach(button => {
 

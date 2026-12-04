@@ -19,6 +19,8 @@
         .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
         .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }
         .text-gold-gradient { background: linear-gradient(to right, #fbbf24, #d97706); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
 <body class="bg-purple-950 text-white font-sans overflow-x-hidden">
@@ -407,6 +409,39 @@
                 });
             });
         }
+
+        // Horizontal slider navigation logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const containers = document.querySelectorAll('.package-slider-container');
+            containers.forEach(container => {
+                const wrapper = container.closest('.relative');
+                if (!wrapper) return;
+                const btnLeft = wrapper.querySelector('.scroll-left');
+                const btnRight = wrapper.querySelector('.scroll-right');
+                if (!btnLeft || !btnRight) return;
+
+                const updateButtons = () => {
+                    if (container.scrollWidth > container.clientWidth) {
+                        btnLeft.style.display = container.scrollLeft > 10 ? 'flex' : 'none';
+                        btnRight.style.display = container.scrollLeft < (container.scrollWidth - container.clientWidth - 10) ? 'flex' : 'none';
+                    } else {
+                        btnLeft.style.display = 'none';
+                        btnRight.style.display = 'none';
+                    }
+                };
+
+                container.addEventListener('scroll', updateButtons);
+                window.addEventListener('resize', updateButtons);
+                updateButtons();
+
+                btnLeft.addEventListener('click', () => {
+                    container.scrollBy({ left: -320, behavior: 'smooth' });
+                });
+                btnRight.addEventListener('click', () => {
+                    container.scrollBy({ left: 320, behavior: 'smooth' });
+                });
+            });
+        });
     </script>
 </body>
 </html>
