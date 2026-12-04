@@ -56,7 +56,7 @@
     </div>
     <header class="relative min-h-screen flex items-center px-6 pt-24 pb-16 overflow-hidden">
         <div class="absolute inset-0 z-0">
-            <img src="/assets/img/noc.jpg" class="w-full h-full object-cover opacity-25" alt="Network Operations Center monitoring 24/7 - PT. Mekarin Akses Benjaya">
+            <img src="/assets/img/CS.jpg" class="w-full h-full object-cover opacity-25" alt="Customer Service Mekarin">
             <div class="absolute inset-0 hero-gradient"></div>
             <div class="absolute -top-32 -right-24 h-96 w-96 rounded-full bg-gold-500/20 blur-[110px]"></div>
             <div class="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-purple-500/30 blur-[120px]"></div>
@@ -90,7 +90,7 @@
             <div class="relative animate__animated animate__fadeInRight max-w-2xl mx-auto w-full">
                 <div class="absolute -inset-5 rounded-[3rem] bg-gradient-to-br from-gold-500/25 to-purple-500/20 blur-2xl"></div>
                 <div class="relative rounded-[2.5rem] border border-white/15 bg-white/5 p-3 shadow-2xl backdrop-blur-sm rotate-1 hover:rotate-0 transition duration-500">
-                    <img src="/assets/img/noc.jpg" alt="Network Operations Center Mekarin Akses - 24/7 Network Monitoring" class="h-[300px] sm:h-[420px] w-full rounded-[2rem] object-cover">
+                    <img src="/assets/img/CS.jpg" alt="Customer Service Mekarin" class="h-[300px] sm:h-[420px] w-full rounded-[2rem] object-cover">
                     <div class="absolute inset-3 rounded-[2rem] bg-gradient-to-t from-purple-950/80 via-transparent to-transparent"></div>
                     <div class="absolute bottom-7 left-7 right-7 flex items-end justify-between gap-4">
                         <div><span class="text-gold-400 text-sm font-black uppercase tracking-[0.2em]">Built for what�s next</span><p class="mt-1 text-xl sm:text-2xl font-black">Koneksi tanpa batas.</p></div>

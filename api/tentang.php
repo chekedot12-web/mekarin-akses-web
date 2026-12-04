@@ -150,7 +150,7 @@
             </div>
             <div class="glass p-4 rounded-3xl border-white/10 overflow-hidden group">
                 <div class="overflow-hidden rounded-2xl mb-4">
-                    <img src="/assets/img/noc.jpg" alt="Support & Pelanggan NOC 24/7 - PT. Mekarin Akses Benjaya" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/CS.jpg" alt="Support & Pelanggan" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
                 </div>
                 <h3 class="text-lg font-bold text-white px-2 pb-2">Support &amp; Pelanggan</h3>
             </div>
