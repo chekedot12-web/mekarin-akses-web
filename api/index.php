@@ -72,8 +72,8 @@
                     $judul_hero = $row["judul"];
                     $deskripsi_hero = $row["deskripsi"];
                 } else {
-                    $judul_hero = "ELEVATE YOUR DIGITAL LIFE";
-                    $deskripsi_hero = "Nikmati internet super cepat dan stabil untuk semua kebutuhan Anda.";
+                    $judul_hero = "Selamat Datang di PT. Mekarin Akses Benjaya";
+                    $deskripsi_hero = "Nikmati layanan internet fiber optik super cepat, stabil, dan dukungan teknis 24/7 untuk rumah maupun bisnis Anda.";
                 }
                 ?>
                 <h1 class="text-5xl sm:text-6xl xl:text-7xl font-black mb-7 tracking-tighter leading-[0.95]"><?php echo $judul_hero; ?></h1>
