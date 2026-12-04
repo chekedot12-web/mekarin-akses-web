@@ -56,7 +56,7 @@
     </div>
     <header class="relative min-h-screen flex items-center px-6 pt-24 pb-16 overflow-hidden">
         <div class="absolute inset-0 z-0">
-            <img src="assets/img/CS.jpg" class="w-full h-full object-cover opacity-25" alt="Customer Service Mekarin">
+            <img src="/assets/img/noc.jpg" class="w-full h-full object-cover opacity-25" alt="Network Operations Center monitoring 24/7 - PT. Mekarin Akses Benjaya">
             <div class="absolute inset-0 hero-gradient"></div>
             <div class="absolute -top-32 -right-24 h-96 w-96 rounded-full bg-gold-500/20 blur-[110px]"></div>
             <div class="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-purple-500/30 blur-[120px]"></div>
@@ -90,7 +90,7 @@
             <div class="relative animate__animated animate__fadeInRight max-w-2xl mx-auto w-full">
                 <div class="absolute -inset-5 rounded-[3rem] bg-gradient-to-br from-gold-500/25 to-purple-500/20 blur-2xl"></div>
                 <div class="relative rounded-[2.5rem] border border-white/15 bg-white/5 p-3 shadow-2xl backdrop-blur-sm rotate-1 hover:rotate-0 transition duration-500">
-                    <img src="assets/img/CS.jpg" alt="Customer Service Mekarin" class="h-[300px] sm:h-[420px] w-full rounded-[2rem] object-cover">
+                    <img src="/assets/img/noc.jpg" alt="Network Operations Center Mekarin Akses - 24/7 Network Monitoring" class="h-[300px] sm:h-[420px] w-full rounded-[2rem] object-cover">
                     <div class="absolute inset-3 rounded-[2rem] bg-gradient-to-t from-purple-950/80 via-transparent to-transparent"></div>
                     <div class="absolute bottom-7 left-7 right-7 flex items-end justify-between gap-4">
                         <div><span class="text-gold-400 text-sm font-black uppercase tracking-[0.2em]">Built for what�s next</span><p class="mt-1 text-xl sm:text-2xl font-black">Koneksi tanpa batas.</p></div>
@@ -106,7 +106,7 @@
     <section class="py-20 md:py-24 bg-purple-950 px-6">
         <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-20 items-center text-left">
             <div class="relative animate__animated animate__fadeInLeft">
-                <img src="assets/img/frabre-network-2415988.jpg" class="rounded-[50px] shadow-2xl z-10 relative object-cover h-[500px] w-full">
+                <img src="/assets/img/instalasi-fo.jpg" alt="Instalasi Jaringan Fiber Optik & ODP Lapangan - PT. Mekarin Akses Benjaya" class="rounded-[50px] shadow-2xl z-10 relative object-cover h-[500px] w-full">
                 <div class="absolute -top-10 -left-10 w-40 h-40 bg-gold-500 rounded-full blur-[80px] opacity-20 animate-pulse"></div>
             </div>
             <div class="animate__animated animate__fadeInRight">
@@ -128,17 +128,17 @@
             <p class="max-w-2xl mx-auto text-white/80 mb-14">Teknologi konektivitas dan keamanan yang dirancang untuk mendukung kebutuhan rumah hingga perusahaan.</p>
             <div class="grid md:grid-cols-3 gap-7 text-left">
                 <div class="glass p-5 rounded-[2rem] border-white/10 hover:border-gold-500/70 hover:-translate-y-2 transition duration-300 group shadow-xl shadow-purple-950/30">
-                    <div class="relative overflow-hidden rounded-2xl mb-6"><img src="assets/img/Installasi FO.jpeg" alt="Instalasi Fiber Optik Enterprise Hub" class="h-52 w-full object-cover transition duration-700 group-hover:scale-110"><div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div><span class="absolute bottom-4 left-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-950">Business</span></div>
+                    <div class="relative overflow-hidden rounded-2xl mb-6"><img src="/assets/img/instalasi-fo.jpg" alt="Instalasi Fiber Optik Enterprise Hub - PT. Mekarin Akses Benjaya" class="h-52 w-full object-cover transition duration-700 group-hover:scale-110"><div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div><span class="absolute bottom-4 left-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-950">Business</span></div>
                     <div class="flex items-center gap-3 mb-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400"><i class="fas fa-building"></i></span><h3 class="text-xl font-bold uppercase tracking-tight italic">Enterprise Hub</h3></div>
                     <p class="text-white/85 text-sm leading-relaxed">Solusi dedicated internet kelas enterprise untuk stabilitas bisnis tanpa henti.</p>
                 </div>
                 <div class="glass p-5 rounded-[2rem] border-gold-500/50 bg-purple-900/40 hover:-translate-y-2 transition duration-300 group shadow-xl shadow-gold-500/10">
-                    <div class="relative overflow-hidden rounded-2xl mb-6"><img src="assets/img/NOC.jpeg" alt="Konfigurasi Perangkat & NOC VIP Experience" class="h-52 w-full object-cover transition duration-700 group-hover:scale-110"><div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div><span class="absolute bottom-4 left-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-950">Priority Care</span></div>
+                    <div class="relative overflow-hidden rounded-2xl mb-6"><img src="/assets/img/noc.jpg" alt="Network Operations Center & Konfigurasi Perangkat - PT. Mekarin Akses Benjaya" class="h-52 w-full object-cover transition duration-700 group-hover:scale-110"><div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div><span class="absolute bottom-4 left-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-950">Priority Care</span></div>
                     <div class="flex items-center gap-3 mb-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-500/20 text-gold-400"><i class="fas fa-headset"></i></span><h3 class="text-xl font-bold uppercase tracking-tight text-gold-400 italic">VIP Experience</h3></div>
                     <p class="text-white/85 text-sm leading-relaxed">Layanan prioritas eksklusif dengan dukungan teknisi standby 24 jam.</p>
                 </div>
                 <div class="glass p-5 rounded-[2rem] border-white/10 hover:border-gold-500/70 hover:-translate-y-2 transition duration-300 group shadow-xl shadow-purple-950/30">
-                    <div class="relative overflow-hidden rounded-2xl mb-6"><img src="assets/img/Survey.jpeg" alt="Survei & Pemeliharaan CCTV" class="h-52 w-full object-cover transition duration-700 group-hover:scale-110"><div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div><span class="absolute bottom-4 left-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-950">Managed CCTV</span></div>
+                    <div class="relative overflow-hidden rounded-2xl mb-6"><img src="/assets/img/survey-cctv.jpg" alt="Survei & Instalasi Sistem CCTV / Infrastruktur IT Indoor - PT. Mekarin Akses Benjaya" class="h-52 w-full object-cover transition duration-700 group-hover:scale-110"><div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div><span class="absolute bottom-4 left-4 rounded-full bg-gold-500 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-purple-950">Managed CCTV</span></div>
                     <div class="flex items-center gap-3 mb-3"><span class="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400"><i class="fas fa-video"></i></span><h3 class="text-xl font-bold uppercase tracking-tight italic">Instalasi & Manajemen CCTV</h3></div>
                     <p class="text-white/85 text-sm leading-relaxed">Pemasangan kamera CCTV dan pengelolaan sistem keamanan untuk membantu memantau aset Anda dengan lebih aman.</p>
                 </div>

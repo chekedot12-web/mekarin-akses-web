@@ -94,7 +94,7 @@
 
         <div class="absolute inset-0 z-0">
 
-            <img src="assets/img/frabre-network-2415988.jpg" class="w-full h-full object-cover opacity-30" alt="Technology">
+            <img src="/assets/img/frabre-network-2415988.jpg" class="w-full h-full object-cover opacity-30" alt="Jaringan Fiber Optik & Infra Teknologi - PT. Mekarin Akses Benjaya">
 
             <div class="absolute inset-0 hero-gradient"></div>
 
@@ -409,7 +409,7 @@
 
                 <div class="relative overflow-hidden rounded-3xl mb-6">
 
-                    <img src="assets/img/Survey.jpeg" alt="Survei dan Pemeliharaan Solusi CCTV" class="h-56 w-full object-cover group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/survey-cctv.jpg" alt="Survei dan Pemeliharaan Solusi CCTV - PT. Mekarin Akses Benjaya" class="h-56 w-full object-cover group-hover:scale-105 transition duration-500">
 
                     <div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div>
 
@@ -431,7 +431,7 @@
 
                 <div class="relative overflow-hidden rounded-3xl mb-6">
 
-                    <img src="assets/img/Installasi FO.jpeg" alt="Instalasi Fiber Optik IT Managed Service" class="h-56 w-full object-cover group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/instalasi-fo.jpg" alt="Instalasi Fiber Optik IT Managed Service - PT. Mekarin Akses Benjaya" class="h-56 w-full object-cover group-hover:scale-105 transition duration-500">
 
                     <div class="absolute inset-0 bg-gradient-to-t from-purple-950/80 to-transparent"></div>
 

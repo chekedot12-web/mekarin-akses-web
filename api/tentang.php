@@ -48,7 +48,7 @@
     </div>
     <header class="relative py-32 md:py-48 flex items-center px-6 overflow-hidden">
         <div class="absolute inset-0 z-0">
-            <img src="assets/img/NOC.jpeg" class="w-full h-full object-cover opacity-30" alt="Konfigurasi Perangkat dan NOC Support Mekarin Akses">
+            <img src="/assets/img/noc.jpg" class="w-full h-full object-cover opacity-30" alt="Network Operations Center & Aktivitas Operasional - PT. Mekarin Akses Benjaya">
             <div class="absolute inset-0 hero-gradient"></div>
         </div>
         <div class="relative z-10 max-w-7xl mx-auto w-full animate__animated animate__fadeIn">
@@ -132,25 +132,25 @@
         <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div class="glass p-4 rounded-3xl border-white/10 overflow-hidden group">
                 <div class="overflow-hidden rounded-2xl mb-4">
-                    <img src="assets/img/Installasi FO.jpeg" alt="Instalasi Fiber Optik Pelanggan" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/instalasi-fo.jpg" alt="Instalasi Fiber Optik Pelanggan - PT. Mekarin Akses Benjaya" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
                 </div>
                 <h3 class="text-lg font-bold text-white px-2 pb-2">Instalasi Fiber Optik Pelanggan</h3>
             </div>
             <div class="glass p-4 rounded-3xl border-white/10 overflow-hidden group">
                 <div class="overflow-hidden rounded-2xl mb-4">
-                    <img src="assets/img/NOC.jpeg" alt="Konfigurasi Perangkat & NOC" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/noc.jpg" alt="Konfigurasi Perangkat & NOC - PT. Mekarin Akses Benjaya" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
                 </div>
                 <h3 class="text-lg font-bold text-white px-2 pb-2">Konfigurasi Perangkat &amp; NOC</h3>
             </div>
             <div class="glass p-4 rounded-3xl border-white/10 overflow-hidden group">
                 <div class="overflow-hidden rounded-2xl mb-4">
-                    <img src="assets/img/Survey.jpeg" alt="Survei & Pemeliharaan Infrastruktur" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/survey-cctv.jpg" alt="Survei & Pemeliharaan Infrastruktur IT Indoor - PT. Mekarin Akses Benjaya" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
                 </div>
                 <h3 class="text-lg font-bold text-white px-2 pb-2">Survei &amp; Pemeliharaan Infrastruktur</h3>
             </div>
             <div class="glass p-4 rounded-3xl border-white/10 overflow-hidden group">
                 <div class="overflow-hidden rounded-2xl mb-4">
-                    <img src="assets/img/CS.jpg" alt="Support & Pelanggan" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
+                    <img src="/assets/img/noc.jpg" alt="Support & Pelanggan NOC 24/7 - PT. Mekarin Akses Benjaya" class="h-60 w-full object-cover rounded-2xl group-hover:scale-105 transition duration-500">
                 </div>
                 <h3 class="text-lg font-bold text-white px-2 pb-2">Support &amp; Pelanggan</h3>
             </div>
