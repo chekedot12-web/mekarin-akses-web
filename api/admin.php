@@ -70,7 +70,28 @@ $id_admin = $auth['id_admin'] ?? 1;
 $nama_admin = $auth['nama_admin'] ?? $auth['username'] ?? 'Administrator';
 
 $tab = $_GET['tab'] ?? 'beranda';
-$pesan = '';
+$status = $_GET['status'] ?? null;
+
+// Map status ke pesan yang ditampilkan
+$status_messages = [
+    'beranda_updated' => 'Data Beranda berhasil diperbarui!',
+    'layanan_updated' => 'Data Layanan berhasil diperbarui!',
+    'layanan_added' => 'Data Layanan berhasil ditambahkan!',
+    'layanan_deleted' => 'Data Paket Internet berhasil dihapus!',
+    'paket_updated' => 'Data Paket Internet berhasil diperbarui!',
+    'paket_added' => 'Data Paket Internet berhasil ditambahkan!',
+    'paket_deleted' => 'Data Paket Internet berhasil dihapus!',
+    'riwayat_deleted' => 'Riwayat chat berhasil dihapus!',
+    'riwayat_cleared' => 'Semua riwayat chat berhasil dibersihkan!',
+    'admin_updated' => 'Data Admin berhasil diperbarui!',
+    'admin_added' => 'Admin baru berhasil ditambahkan!',
+    'error_cannot_delete_self' => 'Error: Anda tidak dapat menghapus akun Anda sendiri yang sedang login!',
+    'error_cannot_delete_last' => 'Error: Tidak dapat menghapus admin terakhir!',
+    'admin_deleted' => 'Akun Admin berhasil dihapus!',
+    'chatbot_updated' => 'Aturan Chatbot berhasil diperbarui!',
+    'chatbot_added' => 'Aturan Chatbot baru berhasil ditambahkan!',
+    'chatbot_deleted' => 'Aturan Chatbot berhasil dihapus!',
+];
 
 // ================== PROSES CRUD BERANDA ==================
 if (isset($_POST['update_beranda'])) {
@@ -86,8 +107,8 @@ if (isset($_POST['update_beranda'])) {
         $stmt = $conn->prepare("INSERT INTO beranda (judul, deskripsi, banner, id_admin) VALUES (?, ?, ?, ?)");
         $stmt->execute([$judul, $deskripsi, $banner, $id_admin]);
     }
-    $pesan = "Data Beranda berhasil diperbarui!";
-    $tab = 'beranda';
+    header('Location: /admin.php?tab=beranda&status=beranda_updated');
+    exit;
 }
 
 // ================== PROSES CRUD LAYANAN ==================
@@ -99,20 +120,20 @@ if (isset($_POST['simpan_layanan'])) {
     if ($id_layanan > 0) {
         $stmt = $conn->prepare("UPDATE layanan SET nama_layanan=?, deskripsi=?, id_admin=? WHERE id_layanan=?");
         $stmt->execute([$nama_layanan, $deskripsi, $id_admin, $id_layanan]);
-        $pesan = "Data Layanan berhasil diubah!";
+        header('Location: /admin.php?tab=layanan&status=layanan_updated');
     } else {
         $stmt = $conn->prepare("INSERT INTO layanan (nama_layanan, deskripsi, id_admin) VALUES (?, ?, ?)");
         $stmt->execute([$nama_layanan, $deskripsi, $id_admin]);
-        $pesan = "Data Layanan berhasil ditambahkan!";
+        header('Location: /admin.php?tab=layanan&status=layanan_added');
     }
-    $tab = 'layanan';
+    exit;
 }
 if (isset($_GET['hapus_layanan'])) {
     $id = (int)$_GET['hapus_layanan'];
     $stmt = $conn->prepare("DELETE FROM layanan WHERE id_layanan=?");
     $stmt->execute([$id]);
-    $pesan = "Data Layanan berhasil dihapus!";
-    $tab = 'layanan';
+    header('Location: /admin.php?tab=layanan&status=layanan_deleted');
+    exit;
 }
 
 // ================== PROSES CRUD PAKET INTERNET ==================
@@ -127,20 +148,20 @@ if (isset($_POST['simpan_paket'])) {
     if ($id_paket > 0) {
         $stmt = $conn->prepare("UPDATE paket_internet SET id_layanan=?, nama_paket=?, kecepatan=?, harga=?, keterangan=? WHERE id_paket=?");
         $stmt->execute([$id_layanan, $nama_paket, $kecepatan, $harga, $keterangan, $id_paket]);
-        $pesan = "Data Paket Internet berhasil diubah!";
+        header('Location: /admin.php?tab=paket&status=paket_updated');
     } else {
         $stmt = $conn->prepare("INSERT INTO paket_internet (id_layanan, nama_paket, kecepatan, harga, keterangan) VALUES (?, ?, ?, ?, ?)");
         $stmt->execute([$id_layanan, $nama_paket, $kecepatan, $harga, $keterangan]);
-        $pesan = "Data Paket Internet berhasil ditambahkan!";
+        header('Location: /admin.php?tab=paket&status=paket_added');
     }
-    $tab = 'paket';
+    exit;
 }
 if (isset($_GET['hapus_paket'])) {
     $id = (int)$_GET['hapus_paket'];
     $stmt = $conn->prepare("DELETE FROM paket_internet WHERE id_paket=?");
     $stmt->execute([$id]);
-    $pesan = "Data Paket Internet berhasil dihapus!";
-    $tab = 'paket';
+    header('Location: /admin.php?tab=paket&status=paket_deleted');
+    exit;
 }
 
 // ================== PROSES CRUD RIWAYAT CHAT ==================
@@ -148,14 +169,14 @@ if (isset($_GET['hapus_riwayat'])) {
     $id_chat = (int)$_GET['hapus_riwayat'];
     $stmt = $conn->prepare("DELETE FROM riwayat_chat WHERE id_chat=?");
     $stmt->execute([$id_chat]);
-    $pesan = "Riwayat chat berhasil dihapus!";
-    $tab = 'riwayat_chat';
+    header('Location: /admin.php?tab=riwayat_chat&status=riwayat_deleted');
+    exit;
 }
 if (isset($_GET['bersihkan_riwayat'])) {
     $stmt = $conn->prepare("TRUNCATE TABLE riwayat_chat");
     $stmt->execute();
-    $pesan = "Semua riwayat chat berhasil dibersihkan!";
-    $tab = 'riwayat_chat';
+    header('Location: /admin.php?tab=riwayat_chat&status=riwayat_cleared');
+    exit;
 }
 
 // ================== PROSES CRUD MANAJEMEN USERS (ADMIN) ==================
@@ -177,20 +198,20 @@ if (isset($_POST['simpan_admin'])) {
         $params[] = $id_admin_form;
         $stmt = $conn->prepare($sql_update);
         $stmt->execute($params);
-        $pesan = "Data Admin berhasil diperbarui!";
+        header('Location: /admin.php?tab=users&status=admin_updated');
     } else { // Create
         $stmt = $conn->prepare("SELECT id_admin FROM admin WHERE username=?");
         $stmt->execute([$username]);
         if ($stmt->rowCount() > 0) {
-            $pesan = "Error: Username '$username' sudah terdaftar!";
+            header('Location: /admin.php?tab=users&status=error_username_exists');
         } else {
             $hashed_password = password_hash($password, PASSWORD_DEFAULT);
             $stmt = $conn->prepare("INSERT INTO admin (username, nama_admin, password) VALUES (?, ?, ?)");
             $stmt->execute([$username, $nama_admin_form, $hashed_password]);
-            $pesan = "Admin baru berhasil ditambahkan!";
+            header('Location: /admin.php?tab=users&status=admin_added');
         }
     }
-    $tab = 'users';
+    exit;
 }
 
 if (isset($_GET['hapus_admin'])) {
@@ -200,15 +221,15 @@ if (isset($_GET['hapus_admin'])) {
     $total_admin = is_array($row_total) ? $row_total['total'] : 0;
 
     if ($id_hapus == $id_admin) {
-        $pesan = "Error: Anda tidak dapat menghapus akun Anda sendiri yang sedang login!";
+        header('Location: /admin.php?tab=users&status=error_cannot_delete_self');
     } elseif ($total_admin <= 1) {
-        $pesan = "Error: Tidak dapat menghapus admin terakhir!";
+        header('Location: /admin.php?tab=users&status=error_cannot_delete_last');
     } else {
         $stmt = $conn->prepare("DELETE FROM admin WHERE id_admin=?");
         $stmt->execute([$id_hapus]);
-        $pesan = "Akun Admin berhasil dihapus!";
+        header('Location: /admin.php?tab=users&status=admin_deleted');
     }
-    $tab = 'users';
+    exit;
 }
 
 // ================== PROSES CRUD CHATBOT ==================
@@ -220,20 +241,20 @@ if (isset($_POST['simpan_chatbot'])) {
     if ($id_chatbot > 0) {
         $stmt = $conn->prepare("UPDATE chatbot SET keyword=?, jawaban=?, id_admin=? WHERE id_chatbot=?");
         $stmt->execute([$keyword, $jawaban, $id_admin, $id_chatbot]);
-        $pesan = "Aturan Chatbot berhasil diubah!";
+        header('Location: /admin.php?tab=chatbot&status=chatbot_updated');
     } else {
         $stmt = $conn->prepare("INSERT INTO chatbot (keyword, jawaban, id_admin) VALUES (?, ?, ?)");
         $stmt->execute([$keyword, $jawaban, $id_admin]);
-        $pesan = "Aturan Chatbot baru berhasil ditambahkan!";
+        header('Location: /admin.php?tab=chatbot&status=chatbot_added');
     }
-    $tab = 'chatbot';
+    exit;
 }
 if (isset($_GET['hapus_chatbot'])) {
     $id = (int)$_GET['hapus_chatbot'];
     $stmt = $conn->prepare("DELETE FROM chatbot WHERE id_chatbot=?");
     $stmt->execute([$id]);
-    $pesan = "Aturan Chatbot berhasil dihapus!";
-    $tab = 'chatbot';
+    header('Location: /admin.php?tab=chatbot&status=chatbot_deleted');
+    exit;
 }
 
 // Ambil data untuk form edit jika ada parameter edit
@@ -303,9 +324,9 @@ $data_beranda = $row_beranda ?: [];
     </nav>
 
     <main class="max-w-7xl mx-auto px-6 py-10 flex-1 min-w-0">
-        <?php if ($pesan): ?>
+        <?php if ($status && isset($status_messages[$status])): ?>
             <div class="mb-6 p-4 rounded-2xl bg-green-500/20 border border-green-400/40 text-green-300 text-sm font-bold flex items-center justify-between shrink-0">
-                <span><i class="fas fa-check-circle mr-2"></i><?= htmlspecialchars($pesan) ?></span>
+                <span><i class="fas fa-check-circle mr-2"></i><?= htmlspecialchars($status_messages[$status]) ?></span>
                 <button onclick="this.parentElement.remove()" class="ml-4 text-green-400 hover:text-white"><i class="fas fa-times"></i></button>
             </div>
         <?php endif; ?>
@@ -337,7 +358,7 @@ $data_beranda = $row_beranda ?: [];
         <div class="glass p-8 rounded-3xl max-w-3xl shrink-0">
             <h2 class="text-xl font-black uppercase italic text-gold-400 mb-1">Pengaturan Konten Beranda</h2>
 <p class="text-xs text-purple-300/70 mb-5">Mengubah judul, deskripsi, dan nama file banner yang ditampilkan di halaman utama website.</p>
-            <form method="POST" class="space-y-5 shrink-0">
+            <form method="POST" action="/admin.php" class="space-y-5 shrink-0">
                 <input type="hidden" name="id_beranda" value="<?= $data_beranda['id_beranda'] ?? 0 ?>">
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Judul Utama (Hero Title)</label>
