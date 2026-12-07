@@ -2,27 +2,60 @@
 // Pastikan tidak ada output/spasi sebelum tag PHP ini
 require_once 'koneksi.php';
 
-$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_2026';
+$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'MEKARIN_ADMIN_SECRET_2026';
 
 // Helper function to check auth cookie
-function check_admin_auth($secret_key) {
+function check_admin_auth($secret_key, $pdo) {
     if (!isset($_COOKIE['mekarin_admin'])) return false;
-    $parts = explode(':', $_COOKIE['mekarin_admin'], 2);
-    if (count($parts) !== 2) return false;
-    list($payload_b64, $signature) = $parts;
-    $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
-    if (!hash_equals($expected_sig, $signature)) return false;
-    $payload = json_decode(base64_decode($payload_b64), true);
-    if (!$payload || !isset($payload['expires']) || $payload['expires'] < time()) return false;
-    return $payload;
+    $cookie_val = $_COOKIE['mekarin_admin'];
+    
+    if (strpos($cookie_val, '|') !== false) {
+        list($username, $signature) = explode('|', $cookie_val, 2);
+        $expected_sig = hash_hmac('sha256', $username, $secret_key);
+        if (!hash_equals($expected_sig, $signature)) return false;
+        
+        try {
+            $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
+            $stmt->execute([$username]);
+            $row = $stmt->fetch();
+            if (!$row) return false;
+            return [
+                'id_admin'   => $row['id_admin'],
+                'username'   => $row['username'],
+                'nama_admin' => $row['nama_admin']
+            ];
+        } catch (Exception $e) {
+            return false;
+        }
+    } else {
+        $parts = explode(':', $cookie_val, 2);
+        if (count($parts) !== 2) return false;
+        list($payload_b64, $signature) = $parts;
+        $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+        if (!hash_equals($expected_sig, $signature)) return false;
+        $payload = json_decode(base64_decode($payload_b64), true);
+        if (!$payload || !isset($payload['expires']) || $payload['expires'] < time()) return false;
+        
+        if (isset($payload['username'])) {
+            try {
+                $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
+                $stmt->execute([$payload['username']]);
+                $row = $stmt->fetch();
+                if (!$row) return false;
+                $payload['id_admin'] = $row['id_admin'];
+                $payload['nama_admin'] = $row['nama_admin'];
+            } catch (Exception $e) {}
+        }
+        return $payload;
+    }
 }
 
-$auth = check_admin_auth($secret_key);
+$auth = check_admin_auth($secret_key, $pdo);
 
 // Jika sudah login, langsung arahkan ke /admin.php
 if ($auth) {
-    header('Location: /admin.php');
-    exit;
+    header('Location: /admin.php', true, 302);
+    exit();
 }
 
 $error = '';
@@ -40,15 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Cek apakah password cocok (mendukung password_hash, MD5, maupun plain text)
         if (password_verify($password, $db_pass) || md5($password) === $db_pass || $password === $db_pass) {
-            $payload = [
-                'id_admin'   => $row['id_admin'],
-                'username'   => $row['username'],
-                'nama_admin' => $row['nama_admin'],
-                'expires'    => time() + (86400 * 7) // 7 days
-            ];
-            $payload_b64 = base64_encode(json_encode($payload));
-            $signature = hash_hmac('sha256', $payload_b64, $secret_key);
-            $cookie_value = $payload_b64 . ':' . $signature;
+            // Sesuai instruksi: format username|signature
+            $signature = hash_hmac('sha256', $row['username'], $secret_key);
+            $cookie_value = $row['username'] . '|' . $signature;
 
             setcookie('mekarin_admin', $cookie_value, [
                 'expires'  => time() + (86400 * 7),
@@ -58,8 +85,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'samesite' => 'Lax'
             ]);
 
-            header('Location: /admin.php');
-            exit;
+            header('Location: /admin.php', true, 302);
+            exit();
         } else {
             $error = "Username atau password salah.";
         }

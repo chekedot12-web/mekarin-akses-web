@@ -1,33 +1,74 @@
 <?php
 // Pastikan tidak ada output/spasi sebelum tag PHP ini untuk menghindari "Headers already sent"
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 
-$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_2026';
-
-// Helper function to check auth cookie
-function check_admin_auth($secret_key) {
-    if (!isset($_COOKIE['mekarin_admin'])) return false;
-    $parts = explode(':', $_COOKIE['mekarin_admin'], 2);
-    if (count($parts) !== 2) return false;
-    list($payload_b64, $signature) = $parts;
-    $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
-    if (!hash_equals($expected_sig, $signature)) return false;
-    $payload = json_decode(base64_decode($payload_b64), true);
-    if (!$payload || !isset($payload['expires']) || $payload['expires'] < time()) return false;
-    return $payload;
-}
-
-$auth = check_admin_auth($secret_key);
-
-if (!$auth) {
-    header('Location: /login.php');
-    exit;
-}
+$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'MEKARIN_ADMIN_SECRET_2026';
 
 require_once 'koneksi.php';
 
+// Helper function to check auth cookie strictly against database
+function check_admin_auth($secret_key, $pdo) {
+    if (!isset($_COOKIE['mekarin_admin'])) return false;
+    $cookie_val = $_COOKIE['mekarin_admin'];
+    
+    // Check if format is username|signature or payload_b64:signature
+    if (strpos($cookie_val, '|') !== false) {
+        list($username, $signature) = explode('|', $cookie_val, 2);
+        $expected_sig = hash_hmac('sha256', $username, $secret_key);
+        if (!hash_equals($expected_sig, $signature)) return false;
+        
+        // Verify user exists in database
+        try {
+            $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
+            $stmt->execute([$username]);
+            $row = $stmt->fetch();
+            if (!$row) return false;
+            return [
+                'id_admin'   => $row['id_admin'],
+                'username'   => $row['username'],
+                'nama_admin' => $row['nama_admin']
+            ];
+        } catch (Exception $e) {
+            return false;
+        }
+    } else {
+        $parts = explode(':', $cookie_val, 2);
+        if (count($parts) !== 2) return false;
+        list($payload_b64, $signature) = $parts;
+        $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+        if (!hash_equals($expected_sig, $signature)) return false;
+        $payload = json_decode(base64_decode($payload_b64), true);
+        if (!$payload || !isset($payload['expires']) || $payload['expires'] < time()) return false;
+        
+        // Verify username exists in database
+        if (isset($payload['username'])) {
+            try {
+                $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
+                $stmt->execute([$payload['username']]);
+                $row = $stmt->fetch();
+                if (!$row) return false;
+                $payload['id_admin'] = $row['id_admin'];
+                $payload['nama_admin'] = $row['nama_admin'];
+            } catch (Exception $e) {
+                // allow fallback if db fails but sig is valid, or reject
+            }
+        }
+        return $payload;
+    }
+}
+
+$auth = check_admin_auth($secret_key, $pdo);
+
+if (!$auth) {
+    setcookie('mekarin_admin', '', time() - 3600, '/');
+    header('Location: /login.php', true, 302);
+    exit();
+}
 
 $id_admin = $auth['id_admin'] ?? 1;
 $nama_admin = $auth['nama_admin'] ?? $auth['username'] ?? 'Administrator';
+
 $tab = $_GET['tab'] ?? 'beranda';
 $pesan = '';
 
