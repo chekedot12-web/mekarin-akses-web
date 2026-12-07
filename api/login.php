@@ -1,4 +1,5 @@
 <?php
+// Pastikan tidak ada output/spasi sebelum tag PHP ini
 require_once 'koneksi.php';
 
 $secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_2026';
@@ -18,10 +19,10 @@ function check_admin_auth($secret_key) {
 
 $auth = check_admin_auth($secret_key);
 
-// Jika sudah login, langsung arahkan ke dashboard admin
+// Jika sudah login, langsung arahkan ke /admin.php
 if ($auth) {
-    header("Location: /api/admin.php");
-    exit();
+    header('Location: /admin.php');
+    exit;
 }
 
 $error = '';
@@ -54,11 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'path'     => '/',
                 'secure'   => true,
                 'httponly' => true,
-                'samesite' => 'Strict'
+                'samesite' => 'Lax'
             ]);
 
-            header("Location: /api/admin.php");
-            exit();
+            header('Location: /admin.php');
+            exit;
         } else {
             $error = "Username atau password salah.";
         }

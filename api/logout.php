@@ -1,7 +1,7 @@
 <?php
-// Clear auth cookie for Vercel serverless environment
-setcookie('mekarin_admin', '', time() - 3600, '/', '', true, true);
+// Hapus cookie mekarin_admin lalu redirect ke /login.php
+setcookie('mekarin_admin', '', time() - 3600, '/');
 header('Location: /login.php');
-exit();
-?>
+exit;
+
 

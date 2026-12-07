@@ -1,5 +1,5 @@
 <?php
-require_once 'koneksi.php';
+// Pastikan tidak ada output/spasi sebelum tag PHP ini untuk menghindari "Headers already sent"
 
 $secret_key = getenv('ADMIN_SECRET_KEY') ?: 'mekarin_secret_key_2026';
 
@@ -19,9 +19,12 @@ function check_admin_auth($secret_key) {
 $auth = check_admin_auth($secret_key);
 
 if (!$auth) {
-    header("Location: /login.php");
-    exit();
+    header('Location: /login.php');
+    exit;
 }
+
+require_once 'koneksi.php';
+
 
 $id_admin = $auth['id_admin'] ?? 1;
 $nama_admin = $auth['nama_admin'] ?? $auth['username'] ?? 'Administrator';
