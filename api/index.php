@@ -95,7 +95,7 @@
                     <img src="/assets/img/CS.jpg" alt="Customer Service Mekarin" class="h-[300px] sm:h-[420px] w-full rounded-[2rem] object-cover">
                     <div class="absolute inset-3 rounded-[2rem] bg-gradient-to-t from-purple-950/80 via-transparent to-transparent"></div>
                     <div class="absolute bottom-7 left-7 right-7 flex items-end justify-between gap-4">
-                        <div><span class="text-gold-400 text-sm font-black uppercase tracking-[0.2em]">Built for what�s next</span><p class="mt-1 text-xl sm:text-2xl font-black">Koneksi tanpa batas.</p></div>
+                        <div><span class="text-gold-400 text-sm font-black uppercase tracking-[0.2em]">BUILT FOR WHAT'S NEXT</span><p class="mt-1 text-xl sm:text-2xl font-black">Koneksi tanpa batas.</p></div>
                         <div class="hidden sm:flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gold-500 text-purple-950 text-xl shadow-lg"><i class="fas fa-wifi"></i></div>
                     </div>
                 </div>
