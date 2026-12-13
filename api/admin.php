@@ -313,7 +313,11 @@ if (isset($_GET['hapus_admin'])) {
 // ================== PROSES CRUD CHATBOT ==================
 if (isset($_POST['simpan_chatbot'])) {
     $id_chatbot = (int)$_POST['id_chatbot'];
-    $keyword = $_POST['keyword'];
+    $kategori = trim($_POST['kategori'] ?? 'Umum & Lainnya');
+    $raw_keyword = trim($_POST['keyword'] ?? '');
+    
+    // Format keyword: [Kategori] keyword_list
+    $keyword = '[' . $kategori . '] ' . $raw_keyword;
     $jawaban = $_POST['jawaban'];
 
     if ($id_chatbot > 0) {
@@ -349,10 +353,22 @@ if (isset($_GET['edit_paket'])) {
     $edit_paket = $stmt->fetch(PDO::FETCH_ASSOC);
 }
 $edit_chatbot = null;
+$edit_chatbot_kategori = 'Umum & Lainnya';
+$edit_chatbot_keywords_clean = '';
 if (isset($_GET['edit_chatbot'])) {
     $stmt = $conn->prepare("SELECT * FROM chatbot WHERE id_chatbot=?");
     $stmt->execute([(int)$_GET['edit_chatbot']]);
     $edit_chatbot = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($edit_chatbot) {
+        $kw_raw = $edit_chatbot['keyword'];
+        if (preg_match('/^\[([^\]]+)\]\s*(.*)$/u', $kw_raw, $matches)) {
+            $edit_chatbot_kategori = trim($matches[1]);
+            $edit_chatbot_keywords_clean = trim($matches[2]);
+        } else {
+            $edit_chatbot_kategori = deteksiKategoriAturan($kw_raw, $edit_chatbot['jawaban']);
+            $edit_chatbot_keywords_clean = $kw_raw;
+        }
+    }
 }
 $row_beranda = $conn->query("SELECT * FROM beranda LIMIT 1")->fetch(PDO::FETCH_ASSOC);
 $data_beranda = $row_beranda ?: [];
