@@ -7,6 +7,39 @@ header('Cache-Control: post-check=0, pre-check=0', false);
 header('Pragma: no-cache');
 header('Expires: 0');
 
+// Helper function untuk mendeteksi kategori aturan chatbot berdasarkan keyword dan jawaban
+function deteksiKategoriAturan($keyword, $jawaban) {
+    $text = mb_strtolower($keyword . ' ' . $jawaban);
+    
+    // Paket & Harga
+    if (preg_match('/(paket|harga|biaya|tarif|wifi|internet|mbps|promo)/ui', $text)) {
+        return 'Paket & Harga';
+    }
+    // Pendaftaran & Pasang Baru
+    if (preg_match('/(daftar|pasang|masang|registrasi|syarat|prosedur)/ui', $text)) {
+        return 'Pendaftaran & Pasang Baru';
+    }
+    // Cakupan Area (Coverage)
+    if (preg_match('/(area|jangkauan|lokasi|wilayah|coverage|denpasar|badung)/ui', $text)) {
+        return 'Cakupan Area (Coverage)';
+    }
+    // Layanan Bisnis & CCTV
+    if (preg_match('/(bisnis|dedicated|korporat|sla|cctv|kamera|it|managed)/ui', $text)) {
+        return 'Layanan Bisnis & CCTV';
+    }
+    // Gangguan & Teknis
+    if (preg_match('/(gangguan|error|lemot|lambat|putus|los|teknisi)/ui', $text)) {
+        return 'Gangguan & Teknis';
+    }
+    // Pembayaran & Kontak
+    if (preg_match('/(bayar|tagihan|transfer|kontak|wa|whatsapp|jam|operasional|alamat)/ui', $text)) {
+        return 'Pembayaran & Kontak';
+    }
+    
+    return 'Umum & Lainnya';
+}
+
+
 require_once 'koneksi.php';
 
 // Pastikan ADMIN_SECRET_KEY wajib ada dan valid (tidak boleh fallback yang lemah tanpa verifikasi)
@@ -573,6 +606,7 @@ $data_beranda = $row_beranda ?: [];
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kata Kunci (pisahkan dengan koma)</label>
                         <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot['keyword'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                        <p class="text-[11px] text-gold-300/80 mt-1.5 italic">Tips: Gabungkan beberapa variasi kata untuk jawaban yang sama dengan koma, contoh: <code>pasang, masang, pasang baru</code></p>
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Jawaban Otomatis Chatbot</label>
@@ -587,35 +621,37 @@ $data_beranda = $row_beranda ?: [];
                 </form>
             </div>
             <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
-                <h2 class="text-lg font-black uppercase italic text-gold-400 mb-4">Basis Pengetahuan Chatbot (Rule-Based)</h2>
-                <table class="w-full text-left text-sm">
-                    <thead>
-                        <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
-                            <th class="py-3 px-2">No</th>
-                            <th class="py-3 px-2">Keyword</th>
-                            <th class="py-3 px-2">Jawaban</th>
-                            <th class="py-3 px-2 text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-white/5">
-                        <?php
-                        $no = 1;
-                        $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
-                        while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)):
-                        ?>
-                        <tr>
-                            <td class="py-3 px-2"><?= $no++ ?></td>
-                            <td class="py-3 px-2 font-mono text-xs text-gold-400"><?= htmlspecialchars($row['keyword']) ?></td>
-                            <td class="py-3 px-2 text-purple-200/80 text-xs"><?= htmlspecialchars($row['jawaban']) ?></td>
-                            <td class="py-3 px-2 text-right whitespace-nowrap space-x-2">
-                                <a href="?tab=chatbot&edit_chatbot=<?= $row['id_chatbot'] ?>" class="text-gold-400 hover:underline text-xs font-bold">Edit</a>
-                                <a href="?tab=chatbot&hapus_chatbot=<?= $row['id_chatbot'] ?>" onclick="return confirm('Hapus aturan ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
-                            </td>
-                        </tr>
-                        <?php endwhile; ?>
-                    </tbody>
-                </table>
-            </div>
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
+                    <h2 class="text-lg font-black uppercase italic text-gold-400">Basis Pengetahuan Chatbot (Rule-Based)</h2>
+                    <input type="text" id="chatbot-search" placeholder="Cari kata kunci atau isi jawaban..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-gold-500 w-full md:w-72">
+                </div>
+
+                <?php
+                $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
+                $all_rules = [];
+                $category_counts = [
+                    'Semua' => 0,
+                    'Paket & Harga' => 0,
+                    'Pendaftaran & Pasang Baru' => 0,
+                    'Cakupan Area (Coverage)' => 0,
+                    'Layanan Bisnis & CCTV' => 0,
+                    'Gangguan & Teknis' => 0,
+                    'Pembayaran & Kontak' => 0,
+                    'Umum & Lainnya' => 0
+                ];
+
+                while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
+                    $cat = deteksiKategoriAturan($row['keyword'], $row['jawaban']);
+                    $row['kategori'] = $cat;
+                    $all_rules[] = $row;
+                    $category_counts['Semua']++;
+                    if (isset($category_counts[$cat])) {
+                        $category_counts[$cat]++;
+                    } else {
+                        $category_counts['Umum & Lainnya']++;
+                    }
+                }
+                ?>
         </div>
         <?php endif; ?>
 
