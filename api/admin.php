@@ -402,7 +402,7 @@ $data_beranda = $row_beranda ?: [];
         <?php if ($tab == 'beranda'): ?>
         <div class="glass p-8 rounded-3xl max-w-3xl shrink-0">
             <h2 class="text-xl font-black uppercase italic text-gold-400 mb-1">Pengaturan Konten Beranda</h2>
-<p class="text-xs text-purple-300/70 mb-5">Mengubah judul, deskripsi, dan nama file banner yang ditampilkan di halaman utama website.</p>
+<p class="text-xs text-purple-300/70 mb-5">Mengubah judul, deskripsi, dan URL gambar banner yang ditampilkan di halaman utama website.</p>
             <form method="POST" action="/admin.php" class="space-y-5 shrink-0">
                 <input type="hidden" name="id_beranda" value="<?= $data_beranda['id_beranda'] ?? 0 ?>">
                 <div>
@@ -414,8 +414,8 @@ $data_beranda = $row_beranda ?: [];
                     <textarea name="deskripsi" rows="4" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500"><?= htmlspecialchars($data_beranda['deskripsi'] ?? '') ?></textarea>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">Nama File Banner</label>
-                    <input type="text" name="banner" value="<?= htmlspecialchars($data_beranda['banner'] ?? 'CS.jpg') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-purple-200 mb-2">URL Gambar Banner (Opsional)</label>
+                    <input type="text" name="banner" value="<?= htmlspecialchars($data_beranda['banner'] ?? 'https://') ?>" placeholder="https://..." class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm outline-none focus:border-gold-500">
                 </div>
                 <button type="submit" name="update_beranda" class="px-6 py-3 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition whitespace-nowrap">
                     Simpan Perubahan Beranda
