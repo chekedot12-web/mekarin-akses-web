@@ -1,16 +1,29 @@
 <?php
 // Pastikan tidak ada output/spasi sebelum tag PHP ini
+// Anti-cache headers
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Cache-Control: post-check=0, pre-check=0', false);
+header('Pragma: no-cache');
+header('Expires: 0');
+
 require_once 'koneksi.php';
 
-$secret_key = getenv('ADMIN_SECRET_KEY') ?: 'MEKARIN_ADMIN_SECRET_2026';
+$secret_key = getenv('ADMIN_SECRET_KEY');
+if (empty($secret_key)) {
+    $secret_key = 'MEKARIN_ADMIN_SECRET_2026_STRICT_SECURE_KEY';
+}
 
-// Helper function to check auth cookie
+// Helper function to check auth cookie strictly against database
 function check_admin_auth($secret_key, $pdo) {
-    if (!isset($_COOKIE['mekarin_admin'])) return false;
+    if (!isset($_COOKIE['mekarin_admin']) || empty($_COOKIE['mekarin_admin'])) return false;
     $cookie_val = $_COOKIE['mekarin_admin'];
     
     if (strpos($cookie_val, '|') !== false) {
-        list($username, $signature) = explode('|', $cookie_val, 2);
+        $parts = explode('|', $cookie_val, 2);
+        if (count($parts) !== 2) return false;
+        list($username, $signature) = $parts;
+        if (empty($username) || empty($signature)) return false;
+
         $expected_sig = hash_hmac('sha256', $username, $secret_key);
         if (!hash_equals($expected_sig, $signature)) return false;
         
@@ -31,10 +44,16 @@ function check_admin_auth($secret_key, $pdo) {
         $parts = explode(':', $cookie_val, 2);
         if (count($parts) !== 2) return false;
         list($payload_b64, $signature) = $parts;
+        if (empty($payload_b64) || empty($signature)) return false;
+
         $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
         if (!hash_equals($expected_sig, $signature)) return false;
-        $payload = json_decode(base64_decode($payload_b64), true);
-        if (!$payload || !isset($payload['expires']) || $payload['expires'] < time()) return false;
+        
+        $decoded = base64_decode($payload_b64, true);
+        if ($decoded === false) return false;
+
+        $payload = json_decode($decoded, true);
+        if (!$payload || !isset($payload['expires']) || (int)$payload['expires'] < time()) return false;
         
         if (isset($payload['username'])) {
             try {
@@ -44,7 +63,11 @@ function check_admin_auth($secret_key, $pdo) {
                 if (!$row) return false;
                 $payload['id_admin'] = $row['id_admin'];
                 $payload['nama_admin'] = $row['nama_admin'];
-            } catch (Exception $e) {}
+            } catch (Exception $e) {
+                return false;
+            }
+        } else {
+            return false;
         }
         return $payload;
     }
@@ -54,6 +77,8 @@ $auth = check_admin_auth($secret_key, $pdo);
 
 // Jika sudah login, langsung arahkan ke /admin.php
 if ($auth) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
     header('Location: /admin.php', true, 302);
     exit();
 }
@@ -80,11 +105,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             setcookie('mekarin_admin', $cookie_value, [
                 'expires'  => time() + (86400 * 7),
                 'path'     => '/',
-                'secure'   => true,
+                'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
                 'httponly' => true,
                 'samesite' => 'Lax'
             ]);
 
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
             header('Location: /admin.php', true, 302);
             exit();
         } else {
