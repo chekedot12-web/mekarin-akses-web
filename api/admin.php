@@ -698,10 +698,29 @@ $data_beranda = $row_beranda ?: [];
                     $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
                     
                     while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
-                        $cat = deteksiKategoriAturan($row['keyword'], $row['jawaban']);
+                        // Prioritize [Kategori] prefix from keyword column
+                        $keyword = $row['keyword'];
+                        $cat = null;
+                        $clean_keyword = $keyword;
+                        
+                        if (preg_match('/^\[([^\]]+)\]\s*(.*)$/u', $keyword, $matches)) {
+                            // Has [Kategori] prefix: use stored kategori as main category
+                            $cat = trim($matches[1]);
+                            $clean_keyword = trim($matches[2]);
+                        } else {
+                            // No [Kategori] prefix: use automatic detection
+                            $cat = deteksiKategoriAturan($keyword, $row['jawaban']);
+                            $clean_keyword = $keyword;
+                        }
+                        
+                        // Fallback to Umum & Lainnya if category not found
                         if (!isset($category_rules[$cat])) {
                             $cat = 'Umum & Lainnya';
                         }
+                        
+                        // Store both the kategori and clean keyword for display
+                        $row['_kategori'] = $cat;
+                        $row['_keyword_bersih'] = $clean_keyword;
                         $category_rules[$cat][] = $row;
                     } ?>
                     <!-- Render kategori tables -->
@@ -718,8 +737,11 @@ $data_beranda = $row_beranda ?: [];
                                             <div class="group round-xl bg-white/5 border border-white/10 p-4 hover:border-white/20 transition-all duration-200">
                                                 <div class="flex justify-between items-start mb-2">
                                                     <span class="text-sm text-purple-300 font-medium">
-                                                        <?= htmlspecialchars($rule['keyword']) ?>
+                                                        <?= htmlspecialchars($rule['_keyword_bersih'] ?? $rule['keyword']) ?>
                                                         <span class="text-xs text-purple-400">#<?= $idx + 1 ?></span>
+                                                    </span>
+                                                    <span class="text-xs text-purple-300/70 font-normal">
+                                                        (<?= htmlspecialchars($rule['_kategori'] ?? 'Umum & Lainnya') ?>)
                                                     </span>
                                                 </div>
                                                 <p class="text-xs text-white/70 line-clamp-2">
