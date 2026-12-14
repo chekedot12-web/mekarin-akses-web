@@ -866,7 +866,53 @@ $data_beranda = $row_beranda ?: [];
                     <?php
                     $no = 1;
                     $search_chat = isset($_GET['search_chat']) ? $_GET['search_chat'] : '';
-                    $where_chat = $search_chat ? "WHERE pesan_user LIKE ? OR balasan_bot LIKE ? OR session_id LIKE ?" : "";
+                    $search_type = isset($_GET['search_type']) ? $_GET['search_type'] : 'all';
+                    // Hitung total per tipe
+                    $chat_count = [
+                        'total' => 0,
+                        'chat' => 0,
+                        'form' => 0,
+                    ];
+                    $q_all = $conn->query("SELECT * FROM riwayat_chat ORDER BY waktu DESC");
+                    while ($row = $q_all->fetch(PDO::FETCH_ASSOC)) {
+                        $chat_count['total']++;
+                        if ($row['session_id'] === 'FORM_PENDAFTARAN') {
+                            $chat_count['form']++;
+                        } else {
+                            $chat_count['chat']++;
+                        }
+                    }
+                    $filtered_chat_count = [];
+                    if ($search_chat) {
+                        $like = '%' . $search_chat . '%';
+                        $q_chat = $conn->prepare("SELECT * FROM riwayat_chat WHERE pesan_user LIKE ? OR balasan_bot LIKE ? OR session_id LIKE ? ORDER BY waktu DESC");
+                        $q_chat->execute([$like, $like, $like]);
+                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)) {
+                            $chat_count['total']++;
+                            if ($row['session_id'] === 'FORM_PENDAFTARAN') {
+                                $chat_count['form']++;
+                            } else {
+                                $chat_count['chat']++;
+                            }
+                        }
+                    } else {
+                        $q_chat = $conn->query("SELECT * FROM riwayat_chat ORDER BY waktu DESC");
+                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)) {
+                            $chat_count['total']++;
+                            if ($row['session_id'] === 'FORM_PENDAFTARAN') {
+                                $chat_count['form']++;
+                            } else {
+                                $chat_count['chat']++;
+                            }
+                        }
+                    }
+                    // Filter pills
+                    $filter_active = '';
+                    if ($search_type === 'all') $filter_active = 'active';
+                    $filter_chat_active = '';
+                    if ($search_type === 'chat') $filter_chat_active = 'active';
+                    $filter_form_active = '';
+                    if ($search_type === 'form') $filter_form_active = 'active';
                     if ($search_chat) {
                         $q_chat = $conn->prepare("SELECT * FROM riwayat_chat $where_chat ORDER BY waktu DESC");
                         $like = '%' . $search_chat . '%';
