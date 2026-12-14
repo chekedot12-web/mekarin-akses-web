@@ -685,7 +685,7 @@ $data_beranda = $row_beranda ?: [];
                 <?php endif; ?>
                 
                 <!-- Tabel kategori terkelompokkan -->
-                <div id="chatbot-categories" class="space-y-6">
+                <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
                     <?php
                     // Reset kategori rules
                     $category_rules = [
@@ -707,7 +707,40 @@ $data_beranda = $row_beranda ?: [];
                             $cat = 'Umum & Lainnya';
                         }
                         $category_rules[$cat][] = $row;
-                    }
+                    } ?>
+                    <!-- Render kategori tables -->
+                    <div class="space-y-6">
+                        <?php foreach ($category_rules as $cat_name => $rules): ?>
+                            <?php if (count($rules) > 0): ?>
+                                <div>
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-3">
+                                        <?= htmlspecialchars($cat_name) ?>
+                                        <span class="text-purple-300/70 text-xs font-normal">(<?= count($rules) ?> aturan)</span>
+                                    </h3>
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 rules-grid">
+                                        <?php foreach ($rules as $idx => $rule): ?>
+                                            <div class="group round-xl bg-white/5 border border-white/10 p-4 hover:border-white/20 transition-all duration-200">
+                                                <div class="flex justify-between items-start mb-2">
+                                                    <span class="text-sm text-purple-300 font-medium">
+                                                        <?= htmlspecialchars($rule['keyword']) ?>
+                                                        <span class="text-xs text-purple-400">#<?= $idx + 1 ?></span>
+                                                    </span>
+                                                </div>
+                                                <p class="text-xs text-white/70 line-clamp-2">
+                                                    <?= htmlspecialchars(substr($rule['jawaban'], 0, 120)) ?>...
+                                                </p>
+                                                <div class="flex gap-2 mt-3">
+                                                    <a href="?tab=chatbot&edit_chatbot=<?= $rule['id_chatbot'] ?>" class="text-xs text-gold-400 hover:text-white transition edit-btn">Edit</a>
+                                                    <form method="POST" action="/admin.php" onsubmit="return confirm('Yakin menghapus aturan ini?')" style="display:inline;">
+                                                        <input type="hidden" name="hapus_chatbot" value="<?= $rule['id_chatbot'] ?>">
+                                                        <button type="submit" class="text-xs text-red-400 hover:text-orange-300 transition">Hapus</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endif; ?><?php endforeach; ?>
                     ?>
         </div>
         <?php endif; ?>
