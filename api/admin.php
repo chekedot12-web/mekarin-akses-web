@@ -646,11 +646,6 @@ $data_beranda = $row_beranda ?: [];
                     </div>
                 </form>
             </div>
-            <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
-                    <h2 class="text-lg font-black uppercase italic text-gold-400">Basis Pengetahuan Chatbot Terkelompokkan</h2>
-                    <input type="text" id="chatbot-search" placeholder="Cari kata kunci atau isi jawaban..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-gold-500 w-full md:w-72">
-                </div>
 
                 <?php
                 // Auto-seed default rules if chatbot table is empty
