@@ -621,14 +621,14 @@ $data_beranda = $row_beranda ?: [];
                     <input type="hidden" name="id_chatbot" value="<?= $edit_chatbot['id_chatbot'] ?? 0 ?>">
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kategori</label>
-                        <select name="kategori" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500 mb-2">
-                            <option value="Paket & Harga" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Paket & Harga') ? 'selected' : '' ?>>Paket & Harga</option>
-                            <option value="Pendaftaran & Pasang Baru" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pendaftaran & Pasang Baru') ? 'selected' : '' ?>>Pendaftaran & Pasang Baru</option>
-                            <option value="Cakupan Area (Coverage)" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Cakupan Area (Coverage)') ? 'selected' : '' ?>>Cakupan Area (Coverage)</option>
-                            <option value="Layanan Bisnis & CCTV" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Layanan Bisnis & CCTV') ? 'selected' : '' ?>>Layanan Bisnis & CCTV</option>
-                            <option value="Gangguan & Teknis" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Gangguan & Teknis') ? 'selected' : '' ?>>Gangguan & Teknis</option>
-                            <option value="Pembayaran & Kontak" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pembayaran & Kontak') ? 'selected' : '' ?>>Pembayaran & Kontak</option>
-                            <option value="Umum & Lainnya" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Umum & Lainnya') ? 'selected' : '' ?>>Umum & Lainnya</option>
+                        <select name="kategori" required style="background-color: #1f1235; color: #ffffff;" class="w-full bg-[#1f1235] text-white rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500 mb-2">
+                            <option value="Paket & Harga" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Paket & Harga') ? 'selected' : '' ?>>Paket & Harga</option>
+                            <option value="Pendaftaran & Pasang Baru" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pendaftaran & Pasang Baru') ? 'selected' : '' ?>>Pendaftaran & Pasang Baru</option>
+                            <option value="Cakupan Area (Coverage)" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Cakupan Area (Coverage)') ? 'selected' : '' ?>>Cakupan Area (Coverage)</option>
+                            <option value="Layanan Bisnis & CCTV" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Layanan Bisnis & CCTV') ? 'selected' : '' ?>>Layanan Bisnis & CCTV</option>
+                            <option value="Gangguan & Teknis" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Gangguan & Teknis') ? 'selected' : '' ?>>Gangguan & Teknis</option>
+                            <option value="Pembayaran & Kontak" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pembayaran & Kontak') ? 'selected' : '' ?>>Pembayaran & Kontak</option>
+                            <option value="Umum & Lainnya" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Umum & Lainnya') ? 'selected' : '' ?>>Umum & Lainnya</option>
                         </select>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kata Kunci (pisahkan dengan koma)</label>
                         <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot_keywords_clean ?? $edit_chatbot['keyword'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500">
@@ -653,29 +653,67 @@ $data_beranda = $row_beranda ?: [];
                 </div>
 
                 <?php
-                $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
-                $category_rules = [
-                    'Paket & Harga' => [],
-                    'Pendaftaran & Pasang Baru' => [],
-                    'Cakupan Area (Coverage)' => [],
-                    'Layanan Bisnis & CCTV' => [],
-                    'Gangguan & Teknis' => [],
-                    'Pembayaran & Kontak' => [],
-                    'Umum & Lainnya' => [],
-                ];
-
-                while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
-                    $cat = deteksiKategoriAturan($row['keyword'], $row['jawaban']);
-                    $row['kategori'] = $cat;
-                    $all_rules[] = $row;
-                    $category_rules['Semua'] ??= 0;
-                    if (isset($category_rules[$cat])) {
-                        $category_rules[$cat][] = $row;
-                } else {
-                        $category_rules['Umum & Lainnya'] ??= 0;
+                // Auto-seed default rules if chatbot table is empty
+                $check_empty = $conn->query("SELECT COUNT(*) as total FROM chatbot")->fetch(PDO::FETCH_ASSOC);
+                $is_empty = ($check_empty['total'] == 0);
+                
+                if ($is_empty) {
+                    $default_rules = [
+                        ['keyword' => '[Sapaan & Pembuka] halo, hai, hi, pagi, siang, sore, malam, permisi', 'jawaban' => 'Halo! Selamat datang di layanan asisten digital PT. Mekarin Akses Benjaya. Ada yang bisa kami bantu terkait layanan internet fiber optik kami?'],
+                        ['keyword' => '[Paket & Harga] paket, harga, biaya, tarif, langganan, wifi, internet, mbps', 'jawaban' => 'PT. Mekarin Akses Benjaya menyediakan berbagai pilihan paket internet fiber optik mulai dari 50 Mbps (Rp 220.000/bln), 200 Mbps (Rp 250.000/bln), hingga 300 Mbps (Rp 300.000/bln). Rincian lengkap dapat dilihat pada halaman Layanan & Paket.'],
+                        ['keyword' => '[Cakupan Area (Coverage)] area, jangkauan, lokasi, wilayah, coverage, denpasar, badung, bali, tercover', 'jawaban' => 'Jaringan fiber optik PT. Mekarin Akses Benjaya mencakup wilayah Denpasar, Badung, dan sekitarnya. Untuk pengecekan titik ODP di lokasi Anda, silakan kirimkan alamat lengkap melalui halaman Kontak Kami.'],
+                        ['keyword' => '[Layanan Bisnis & CCTV] bisnis, kantor, perusahaan, dedicated, enterprise, korporat, sla, cctv, kamera', 'jawaban' => 'Untuk kebutuhan bisnis dan instansi, kami menyediakan layanan Business Dedicated dengan jaminan SLA 99,5% serta jasa instalasi dan pengelolaan sistem keamanan CCTV.'],
+                        ['keyword' => '[Pendaftaran & Pasang Baru] daftar, registrasi, pasang, masang, pasang baru, cara langganan, syarat, prosedur', 'jawaban' => 'Pendaftaran pemasangan baru dapat dilakukan melalui menu Kontak Kami atau WhatsApp tim marketing kami dengan melampirkan foto KTP, nomor telepon aktif, share lokasi pemasangan, serta pilihan paket internet.'],
+                        ['keyword' => '[Pembayaran & Kontak] bayar, tagihan, transfer, kontak, nomor, wa, whatsapp, telepon, alamat, kantor, jam', 'jawaban' => 'Pembayaran tagihan dapat dilakukan melalui transfer bank maupun e-wallet. Untuk bantuan langsung, hubungi WhatsApp resmi kami di 0819-1261-6716 atau kunjungi kantor kami di Denpasar, Bali.'],
+                        ['keyword' => '[Gangguan & Teknis] gangguan, error, lemot, lambat, putus, los, bantuan, teknisi, gak bisa', 'jawaban' => 'Mohon maaf atas kendala layanan yang Anda alami. Tim teknis dan NOC kami siap membantu 24/7, silakan hubungi WhatsApp layanan teknis kami dengan menyertakan nama pelanggan dan indikator lampu modem.'],
+                        ['keyword' => '[Umum & Lainnya] promo, diskon, gratis instalasi', 'jawaban' => 'Untuk informasi promo pemasangan terbaru, silakan hubungi tim pemasaran kami melalui WhatsApp atau pantau halaman Layanan & Paket di website ini.'],
+                    ];
+                    
+                    foreach ($default_rules as $rule) {
+                        $stmt = $conn->prepare("INSERT INTO chatbot (keyword, jawaban, id_admin) VALUES (?, ?, ?)");
+                        $stmt->execute([$rule['keyword'], $rule['jawaban'], $id_admin]);
                     }
                 }
+                
+                // Get total after potential insert
+                $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
+                $total_rules = $q_bot->rowCount();
                 ?>
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
+                    <h2 class="text-lg font-black uppercase italic text-gold-400">Basis Pengetahuan Chatbot Terkelompokkan</h2>
+                    <input type="text" id="chatbot-search" placeholder="Cari kata kunci atau isi jawaban..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs text-white outline-none focus-border-gold-500 w-full md:w-72">
+                </div>
+
+                <!-- Status empty message -->
+                <?php if ($total_rules == 0): ?>
+                    <p class="text-xs text-purple-300/70 italic">Tidak ada aturan chatbot. Aturan default ISP telah otomatis ditambahkan di atas.</p>
+                <?php endif; ?>
+                
+                <!-- Tabel kategori terkelompokkan -->
+                <div id="chatbot-categories" class="space-y-6">
+                    <?php
+                    // Reset kategori rules
+                    $category_rules = [
+                        'Paket & Harga' => [],
+                        'Pendaftaran & Pasang Baru' => [],
+                        'Cakupan Area (Coverage)' => [],
+                        'Layanan Bisnis & CCTV' => [],
+                        'Gangguan & Teknis' => [],
+                        'Pembayaran & Kontak' => [],
+                        'Umum & Lainnya' => [],
+                    ];
+                    
+                    // Get all rules from database
+                    $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
+                    
+                    while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
+                        $cat = deteksiKategoriAturan($row['keyword'], $row['jawaban']);
+                        if (!isset($category_rules[$cat])) {
+                            $cat = 'Umum & Lainnya';
+                        }
+                        $category_rules[$cat][] = $row;
+                    }
+                    ?>
         </div>
         <?php endif; ?>
 
