@@ -11,29 +11,30 @@ header('Expires: 0');
 function deteksiKategoriAturan($keyword, $jawaban) {
     $text = mb_strtolower($keyword . ' ' . $jawaban);
     
-    // Paket & Harga
-    if (preg_match('/(paket|harga|biaya|tarif|wifi|internet|mbps|promo)/ui', $text)) {
-        return 'Paket & Harga';
-    }
-    // Pendaftaran & Pasang Baru
-    if (preg_match('/(daftar|pasang|masang|registrasi|syarat|prosedur)/ui', $text)) {
-        return 'Pendaftaran & Pasang Baru';
-    }
-    // Cakupan Area (Coverage)
-    if (preg_match('/(area|jangkauan|lokasi|wilayah|coverage|denpasar|badung)/ui', $text)) {
-        return 'Cakupan Area (Coverage)';
-    }
-    // Layanan Bisnis & CCTV
-    if (preg_match('/(bisnis|dedicated|korporat|sla|cctv|kamera|it|managed)/ui', $text)) {
-        return 'Layanan Bisnis & CCTV';
-    }
-    // Gangguan & Teknis
-    if (preg_match('/(gangguan|error|lemot|lambat|putus|los|teknisi)/ui', $text)) {
+    // --- Prioritas Tinggi: Gangguan & Teknis (harus selalu kategori ini) ---
+    // Kunci-kunci gangguan SEKALI masuk ke Gangguan & Teknis, bukan nyasar
+    if (preg_match('/(los|gangguan|rto|lemot|lambat|putus|teknisi|error|kerusakan|maintenance|down|offline)/ui', $text)) {
         return 'Gangguan & Teknis';
     }
-    // Pembayaran & Kontak
-    if (preg_match('/(bayar|tagihan|transfer|kontak|wa|whatsapp|jam|operasional|alamat)/ui', $text)) {
+    // --- Prioritas Tinggi: Layanan Bisnis & CCTV ---
+    if (preg_match('/(bisnis|dedicated|sla|cctv|kamera|enterprise|korporat|managed|it service)/ui', $text)) {
+        return 'Layanan Bisnis & CCTV';
+    }
+    // --- Prioritas Tinggi: Pendaftaran & Pasang Baru ---
+    if (preg_match('/(daftar|pasang|masang|registrasi|syarat|prosedur|pendaftaran)/ui', $text)) {
+        return 'Pendaftaran & Pasang Baru';
+    }
+    // --- Prioritas Tinggi: Cakupan Area (Coverage) ---
+    if (preg_match('/(area|jangkauan|lokasi|wilayah|coverage|denpasar|badung|coverage|wilayah)/ui', $text)) {
+        return 'Cakupan Area (Coverage)';
+    }
+    // --- Prioritas Tinggi: Pembayaran & Kontak ---
+    if (preg_match('/(bayar|tagihan|transfer|kontak|wa|whatsapp|jam|operasional|alamat|pembayaran)/ui', $text)) {
         return 'Pembayaran & Kontak';
+    }
+    // Paket & Harga (cek setelah kategori khusus)
+    if (preg_match('/(paket|harga|biaya|tarif|wifi|internet|mbps|promo|tag|harga|biaya)/ui', $text)) {
+        return 'Paket & Harga';
     }
     
     return 'Umum & Lainnya';
