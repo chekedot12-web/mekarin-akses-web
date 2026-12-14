@@ -620,8 +620,18 @@ $data_beranda = $row_beranda ?: [];
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_chatbot" value="<?= $edit_chatbot['id_chatbot'] ?? 0 ?>">
                     <div>
+                        <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kategori</label>
+                        <select name="kategori" required class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500 mb-2">
+                            <option value="Paket & Harga" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Paket & Harga') ? 'selected' : '' ?>>Paket & Harga</option>
+                            <option value="Pendaftaran & Pasang Baru" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pendaftaran & Pasang Baru') ? 'selected' : '' ?>>Pendaftaran & Pasang Baru</option>
+                            <option value="Cakupan Area (Coverage)" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Cakupan Area (Coverage)') ? 'selected' : '' ?>>Cakupan Area (Coverage)</option>
+                            <option value="Layanan Bisnis & CCTV" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Layanan Bisnis & CCTV') ? 'selected' : '' ?>>Layanan Bisnis & CCTV</option>
+                            <option value="Gangguan & Teknis" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Gangguan & Teknis') ? 'selected' : '' ?>>Gangguan & Teknis</option>
+                            <option value="Pembayaran & Kontak" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pembayaran & Kontak') ? 'selected' : '' ?>>Pembayaran & Kontak</option>
+                            <option value="Umum & Lainnya" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Umum & Lainnya') ? 'selected' : '' ?>>Umum & Lainnya</option>
+                        </select>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kata Kunci (pisahkan dengan koma)</label>
-                        <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot['keyword'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
+                        <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot_keywords_clean ?? $edit_chatbot['keyword'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500">
                         <p class="text-[11px] text-gold-300/80 mt-1.5 italic">Tips: Gabungkan beberapa variasi kata untuk jawaban yang sama dengan koma, contoh: <code>pasang, masang, pasang baru</code></p>
                     </div>
                     <div>
@@ -638,33 +648,31 @@ $data_beranda = $row_beranda ?: [];
             </div>
             <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-5">
-                    <h2 class="text-lg font-black uppercase italic text-gold-400">Basis Pengetahuan Chatbot (Rule-Based)</h2>
+                    <h2 class="text-lg font-black uppercase italic text-gold-400">Basis Pengetahuan Chatbot Terkelompokkan</h2>
                     <input type="text" id="chatbot-search" placeholder="Cari kata kunci atau isi jawaban..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs text-white outline-none focus:border-gold-500 w-full md:w-72">
                 </div>
 
                 <?php
                 $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
-                $all_rules = [];
-                $category_counts = [
-                    'Semua' => 0,
-                    'Paket & Harga' => 0,
-                    'Pendaftaran & Pasang Baru' => 0,
-                    'Cakupan Area (Coverage)' => 0,
-                    'Layanan Bisnis & CCTV' => 0,
-                    'Gangguan & Teknis' => 0,
-                    'Pembayaran & Kontak' => 0,
-                    'Umum & Lainnya' => 0
+                $category_rules = [
+                    'Paket & Harga' => [],
+                    'Pendaftaran & Pasang Baru' => [],
+                    'Cakupan Area (Coverage)' => [],
+                    'Layanan Bisnis & CCTV' => [],
+                    'Gangguan & Teknis' => [],
+                    'Pembayaran & Kontak' => [],
+                    'Umum & Lainnya' => [],
                 ];
 
                 while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
                     $cat = deteksiKategoriAturan($row['keyword'], $row['jawaban']);
                     $row['kategori'] = $cat;
                     $all_rules[] = $row;
-                    $category_counts['Semua']++;
-                    if (isset($category_counts[$cat])) {
-                        $category_counts[$cat]++;
-                    } else {
-                        $category_counts['Umum & Lainnya']++;
+                    $category_rules['Semua'] ??= 0;
+                    if (isset($category_rules[$cat])) {
+                        $category_rules[$cat][] = $row;
+                } else {
+                        $category_rules['Umum & Lainnya'] ??= 0;
                     }
                 }
                 ?>

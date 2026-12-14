@@ -28,7 +28,7 @@ function saveChatHistory($pdo, $sessionId, $userMessage, $botResponse) {
 
 function fallbackDatabase($pdo, $userMessage, &$response, $defaultOptions) {
     try {
-        $stmt = $pdo->prepare("SELECT jawaban FROM chatbot WHERE :pesan ILIKE '%' || keyword || '%' ORDER BY LENGTH(keyword) DESC LIMIT 1");
+        $stmt = $pdo->prepare("SELECT jawaban FROM chatbot WHERE :pesan ILIKE '%' || REGEXP_REPLACE(keyword, '^\\[[^\\]]+\\]\\s*', '') || '%' ORDER BY LENGTH(keyword) DESC LIMIT 1");
         $stmt->execute([':pesan' => $userMessage]);
 
         if ($stmt->rowCount() > 0) {
