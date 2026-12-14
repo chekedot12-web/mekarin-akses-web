@@ -102,15 +102,131 @@
                 </div>
             </div>
         </div>
-        <div class="glass p-12 rounded-[50px] border-gold-500/20 relative overflow-hidden shadow-2xl animate__animated animate__fadeInRight h-full flex flex-col justify-between">
-            <h2 class="text-2xl font-black mb-8 text-center text-gold-500 uppercase tracking-widest italic">Check Coverage</h2>
-            <form class="space-y-6 flex-1 flex flex-col justify-center">
-                <div class="space-y-2"><label class="text-white/90 not-italic text-sm font-semibold ml-2">Full Name</label><input type="text" id="cov-name" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 outline-none focus:ring-2 focus:ring-gold-400 transition text-sm text-white placeholder-purple-200/70" placeholder="Ex: Jonathan Doe"></div>
-                <div class="space-y-2"><label class="text-white/90 not-italic text-sm font-semibold ml-2">Address</label><textarea id="cov-address" class="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 outline-none focus:ring-2 focus:ring-gold-400 transition text-sm text-white placeholder-purple-200/70" rows="3" placeholder="Jl. Raya Sunset Road..."></textarea><p class="text-xs text-purple-300/70 ml-2 mt-1">Masukkan nama jalan, kelurahan, atau kecamatan di area Denpasar & Bali</p></div>
-                <button type="button" id="btn-submit-coverage" class="w-full py-5 bg-gold-500 text-purple-950 font-black rounded-2xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic">Submit Application</button>
-                <div id="cov-notification" class="hidden rounded-2xl px-4 py-3 text-sm font-medium"></div>
-            </form>
+        <!-- Info Box -->
+        <div class="info-box animate__animated animate__fadeInUp">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 bg-gold-500/30 rounded-xl flex items-center justify-center flex-shrink-0"><i class="fas fa-info-circle text-gold-400 text-xl"></i></div>
+                <div>
+                    <p class="font-bold text-gold-400 uppercase tracking-wider text-sm mb-1">Tim teknis kami akan melakukan pengecekan titik ODP berdasarkan alamat yang Anda masukkan dan menghubungi Anda melalui WhatsApp.</p>
+                    <p class="text-purple-300/70 text-xs">Kami akan verifikasi ketersediaan area dan mengatur janjian teknis terdekat.</p>
+                </div>
+            </div>
         </div>
+
+        <!-- Form Check Coverage & Pendaftaran -->
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-black mb-8 text-center text-gold-500 uppercase tracking-widest italic">FORMULIR CEK JANGKAUAN & PENDAFTARAN</h2>
+
+            <!-- Stepper -->
+            <div class="flex justify-center mb-4 gap-2">
+                <div class="badge-step badge-1 active" aria-label="Step 1: Data Diri">1</div>
+                <div class="badge-step badge-2" aria-label="Step 2: Pilihan Paket">2</div>
+                <div class="badge-step badge-3" aria-label="Step 3: Verifikasi">3</div>
+            </div>
+
+            <!-- Bagian 1: Data Diri -->
+            <div id="step-1" class="form-step active">
+                <div class="glass p-8 rounded-3xl border-gold-500/30 bg-purple-900/40 shadow-lg mb-8">
+                    <h3 class="text-xl font-black uppercase tracking-wider text-gold-400 mb-4">Bagian 1: Data Diri</h3>
+                    <form id="pendaftaran-form">
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Nama Lengkap <span class="text-red-400">*</span></label>
+                                <input type="text" id="fm-nama" name="nama" required class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="Nama lengkap lengkap">
+                            </div>
+                            <div>
+                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Alamat Lengkap Pemasangan <span class="text-red-400">*</span></label>
+                                <textarea id="fm-alamat" name="alamat" required rows="3" class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="Jl. Raya Sunset Road, Gang/No. Rumah, Kecamatan..."></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Nomor HP / WhatsApp <span class="text-red-400">*</span></label>
+                                <input type="tel" id="fm-hp" name="hp" required class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="08xxxxxxxxxx">
+                            </div>
+                            <div>
+                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Email (Opsional)</label>
+                                <input type="email" id="fm-email" name="email" class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="nama@email.com">
+                            </div>
+                        </div>
+                        <button type="button" id="btn-step-2" class="w-full py-4 bg-gold-500 text-purple-950 font-black rounded-3xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic mt-6">
+                            Lanjut ke Langkah 2 <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Bagian 2: Pilihan Paket Internet -->
+            <div id="step-2" class="form-step">
+                <div class="glass p-8 rounded-3xl border-gold-500/30 bg-purple-900/40 shadow-lg mb-8">
+                    <h3 class="text-xl font-black uppercase tracking-wider text-gold-400 mb-4">Bagian 2: Pilihan Paket Internet</h3>
+                    
+                    <!-- Load packages via AJAX -->
+                    <div id="paket-loading" class="mb-4">
+                        <p class="text-purple-300/70 text-sm">Memuat daftar paket...</p>
+                    </div>
+                    <div id="paket-list"></div>
+                    
+                    <div class="mt-6">
+                        <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Paket Internet <span class="text-red-400">*</span></label>
+                        <select id="fm-paket" name="paket" required class="select-style w-full">
+                            <option value="" disabled selected>-- Pilih Paket Internet --</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Estimasi Harga <span class="text-red-400">*</span></label>
+                        <input type="text" id="fm-harga" name="harga" readonly class="readonly-style w-full" readonly>
+                    </div>
+                    
+                    <script>
+                        // Fetch packages from database
+                        fetch('api/get_paket.php')
+                            .then(response => response.json())
+                            .then(data => {
+                                const select = document.getElementById('fm-paket');
+                                data.forEach(paket => {
+                                    const option = document.createElement('option');
+                                    option.value = paket.nama_paket + '|' + paket.harga;
+                                    option.textContent = paket.nama_paket + ' - ' + paket.kecepatan + ' (' + 'Rp ' + paket.harga + '/bln)';
+                                    select.appendChild(option);
+                                });
+                            })
+                            .catch(error => {
+                                console.error('Error fetching packages:', error);
+                            });
+                        
+                        // Update harga when paket selected
+                        document.getElementById('fm-paket').addEventListener('change', function() {
+                            const selected = this.options[this.selectedIndex];
+                            const harga = selected.getAttribute('data-harga');
+                            document.getElementById('fm-harga').value = 'Rp ' + harga + '/bln';
+                        });
+                    </script>
+                    
+                    <button type="button" id="btn-step-3" class="w-full py-4 bg-gold-500 text-purple-950 font-black rounded-3xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic mt-6">
+                        Lanjut ke Langkah 3 <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bagian 3: Verifikasi Keamanan -->
+            <div id="step-3" class="form-step">
+                <div class="glass p-8 rounded-3xl border-gold-500/30 bg-purple-900/40 shadow-lg mb-8">
+                    <h3 class="text-xl font-black uppercase tracking-wider text-gold-400 mb-4">Bagian 3: Verifikasi Keamanan</h3>
+                    
+<div class="mb-6">
+                        <span class="font-bold text-white text-sm">Soal Matematika:</span> <span id="soal-pertambahan" class="text-gold-400 font-medium"></span> = <input type="number" id="jawaban-captcha" min="0" max="100" class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white mt-2">
+                        <button type="button" id="btn-refresh-captcha" class="mt-3 w-full py-3 bg-purple-900 text-gold-400 font-black rounded-xl text-sm uppercase tracking-wider hover:bg-gold-500/80 transition mt-2">Refresh Soal</button>
+                    </div>
+                    
+                    <div class="info-box">
+                        <p class="text-purple-300/70 text-xs">Captcha ini digunakan untuk mencegah pengiriman spam. Jawab soal matematika sederhana di bawah ini.</p>
+                    </div>
+                    
+                    <button type="submit" id="btn-submit-form" class="w-full py-5 bg-gold-500 text-purple-950 font-black rounded-3xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic mt-6">
+                        KIRIM PENGAJUAN <i class="fas fa-paper-plane ml-2"></i>
+                    </button>
+                </div>
+            </div>
     </section>
 
     <!-- Section Informasi Operasional & Peta Lokasi -->

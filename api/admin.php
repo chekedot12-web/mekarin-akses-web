@@ -851,6 +851,13 @@ $data_beranda = $row_beranda ?: [];
                 </div>
             </div>
 
+            <!-- Filter Pill -->
+            <div class="flex flex-wrap gap-2 mb-4">
+                <span class="px-3 py-1.5 rounded-full text-xs font-medium border <?= $search_type === 'all' ? 'border-gold-400 text-gold-400 bg-gold-500/20' : 'border-purple-400 text-purple-300 bg-purple-900/50' ?> all" data-filter="all">Semua <span id="all-count"><?= $chat_count['total'] ?></span></span>
+                <span class="px-3 py-1.5 rounded-full text-xs font-medium border <?= $search_type === 'chat' ? 'border-gold-400 text-gold-400 bg-gold-500/20' : 'border-purple-400 text-purple-300 bg-purple-900/50' ?> chat" data-filter="chat">Percakapan Chatbot <span id="chat-count"><?= $chat_count['chat'] ?></span></span>
+                <span class="px-3 py-1.5 rounded-full text-xs font-medium border <?= $search_type === 'form' ? 'border-gold-400 text-gold-400 bg-gold-500/20' : 'border-purple-400 text-purple-300 bg-purple-900/50' ?> form" data-filter="form">Pengajuan Form & Coverage <span id="form-count"><?= $chat_count['form'] ?></span></span>
+            </div>
+
             <table class="w-full text-left text-sm">
                 <thead>
                     <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
@@ -934,12 +941,12 @@ $data_beranda = $row_beranda ?: [];
                     <tr>
                         <td class="py-3 px-2"><?= $no++ ?></td>
                         <td class="py-3 px-2 text-xs text-purple-200/70 whitespace-nowrap"><?= date('d/m/Y H:i', strtotime($row['waktu'])) ?></td>
-                        <td class="py-3 px-2 font-mono text-xs text-gold-400"><?= htmlspecialchars($row['session_id']) ?></td>
+                        <td class="py-3 px-2 font-mono text-xs text-gold-400 <?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'text-gold-400 font-bold' : 'text-purple-200/70' ?>"><?= htmlspecialchars($row['session_id']) ?><span class="inline-block rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider <?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'bg-gold-500/20 text-gold-400 border border-gold-400' : 'bg-purple-900/50 text-purple-300 border border-purple-400' ?>" title="<?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'FORM COVERAGE' : '' ?>"><?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'FORM COVERAGE' : '' ?></span></td>
                         <td class="py-3 px-2 text-xs"><?= htmlspecialchars($row['pesan_user']) ?></td>
                         <td class="py-3 px-2 text-purple-200/80 text-xs"><?= nl2br(htmlspecialchars($row['balasan_bot'])) ?></td>
                         <td class="py-3 px-2 text-right whitespace-nowrap">
                             <a href="?tab=riwayat_chat&hapus_riwayat=<?= $row['id_chat'] ?>" onclick="return confirm('Hapus riwayat percakapan ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
-                        </td>
+                            <?= $row['session_id'] === 'FORM_PENDAFTARAN' ? '<a href="https://wa.me/6281912616716?text=' . urlencode('[PENGAJUAN PEMASANGAN] Nama: ' . $_GET['nama'] ?? '' . ' | WA: ' . $_GET['hp'] ?? '' . ' | Email: ' . $_GET['email'] ?? '' . ' | Paket: ' . $_GET['paket'] ?? '' . ' | Alamat: ' . $_GET['alamat'] ?? '') . '" class="text-gold-400 hover:underline text-xs font-bold ml-2 mr-1">Chat WA</a>' : '' ?>
                     </tr>
                     <?php 
                         endwhile;
