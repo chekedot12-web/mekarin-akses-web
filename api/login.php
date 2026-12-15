@@ -1,5 +1,8 @@
 <?php
-// Pastikan tidak ada output/spasi sebelum tag PHP ini
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
 // Anti-cache headers
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Cache-Control: post-check=0, pre-check=0', false);
@@ -13,88 +16,61 @@ if (empty($secret_key)) {
     $secret_key = 'MEKARIN_ADMIN_SECRET_2026_STRICT_SECURE_KEY';
 }
 
-// Helper function to check auth cookie strictly against database
-function check_admin_auth($secret_key, $pdo) {
-    if (!isset($_COOKIE['mekarin_admin']) || empty($_COOKIE['mekarin_admin'])) return false;
-    $cookie_val = $_COOKIE['mekarin_admin'];
-    
-    if (strpos($cookie_val, '|') !== false) {
-        $parts = explode('|', $cookie_val, 2);
-        if (count($parts) !== 2) return false;
-        list($username, $signature) = $parts;
-        if (empty($username) || empty($signature)) return false;
+// Helper validasi cookie mekarin_admin_auth (format base64(json)|signature)
+function check_login_cookie($secret_key, $pdo) {
+    if (empty($_COOKIE['mekarin_admin_auth'])) {
+        return false;
+    }
 
-        $expected_sig = hash_hmac('sha256', $username, $secret_key);
-        if (!hash_equals($expected_sig, $signature)) return false;
-        
-        try {
-            $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
-            $stmt->execute([$username]);
-            $row = $stmt->fetch();
-            if (!$row) return false;
-            return [
-                'id_admin'   => $row['id_admin'],
-                'username'   => $row['username'],
-                'nama_admin' => $row['nama_admin']
-            ];
-        } catch (Exception $e) {
-            return false;
-        }
-    } else {
-        $parts = explode(':', $cookie_val, 2);
-        if (count($parts) !== 2) return false;
-        list($payload_b64, $signature) = $parts;
-        if (empty($payload_b64) || empty($signature)) return false;
+    $cookie_val = $_COOKIE['mekarin_admin_auth'];
+    if (strpos($cookie_val, '|') === false) {
+        return false;
+    }
 
-        $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
-        if (!hash_equals($expected_sig, $signature)) return false;
-        
-        $decoded = base64_decode($payload_b64, true);
-        if ($decoded === false) return false;
+    $parts = explode('|', $cookie_val, 2);
+    if (count($parts) !== 2) {
+        return false;
+    }
 
-        $payload = json_decode($decoded, true);
-        if (!$payload || !isset($payload['expires']) || (int)$payload['expires'] < time()) return false;
-        
-        if (isset($payload['username'])) {
-            try {
-                $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
-                $stmt->execute([$payload['username']]);
-                $row = $stmt->fetch();
-                if (!$row) return false;
-                $payload['id_admin'] = $row['id_admin'];
-                $payload['nama_admin'] = $row['nama_admin'];
-            } catch (Exception $e) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        return $payload;
+    list($payload_b64, $signature) = $parts;
+    $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+    if (!hash_equals($expected_sig, $signature)) {
+        return false;
+    }
+
+    $decoded = base64_decode($payload_b64, true);
+    if ($decoded === false) {
+        return false;
+    }
+
+    $payload = json_decode($decoded, true);
+    if (!$payload || empty($payload['username']) || empty($payload['exp'])) {
+        return false;
+    }
+
+    if (time() > (int)$payload['exp']) {
+        return false;
+    }
+
+    try {
+        $stmt = $pdo->prepare("SELECT id_admin, username, nama_admin FROM admin WHERE username = ? LIMIT 1");
+        $stmt->execute([$payload['username']]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: false;
+    } catch (Exception $e) {
+        return false;
     }
 }
 
-$auth = check_admin_auth($secret_key, $pdo);
-
-// Jika sudah login, langsung arahkan ke /admin.php
-if ($auth) {
-    // Perpanjang session expiry setiap kali login (sliding timeout)
-    $_SESSION['login_expires'] = time() + 900; // 15 menit
-    
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-    header('Pragma: no-cache');
+// Jika sudah punya cookie valid dan tidak sedang membawa flag expired=1, langsung arahkan ke /admin.php
+if (!isset($_GET['expired']) && check_login_cookie($secret_key, $pdo)) {
     header('Location: /admin.php', true, 302);
     exit();
 }
 
-// Notifikasi jika sesi sudah berakhir
-if (isset($_GET['expired']) && $_GET['expired'] == '1') {
-    echo '<div class="mb-6 p-4 rounded-xl bg-amber-600/90 border border-amber-500/50 text-white text-sm text-center font-shadow shadow-lg">
-            <i class="fas fa-exclamation-triangle mr-2"></i>
-            Sesi login Anda telah berakhir setelah 15 menit tidak aktif. Silakan masuk kembali.
-          </div>';
-}
-
 $error = '';
+$expired_msg = (isset($_GET['expired']) && $_GET['expired'] == '1')
+    ? 'Sesi login Anda telah berakhir setelah 15 menit tidak aktif. Silakan masuk kembali.'
+    : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
@@ -102,27 +78,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
     $stmt->execute([$username]);
-    $row = $stmt->fetch();
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($row) {
         $db_pass = $row['password'];
 
-        // Cek apakah password cocok (mendukung password_hash, MD5, maupun plain text)
         if (password_verify($password, $db_pass) || md5($password) === $db_pass || $password === $db_pass) {
-            // Sesuai instruksi: format username|signature
-            $signature = hash_hmac('sha256', $row['username'], $secret_key);
-            $cookie_value = $row['username'] . '|' . $signature;
+            $expires = time() + 900; // 15 menit (900 detik)
+            $payload = [
+                'id_admin'   => $row['id_admin'],
+                'username'   => $row['username'],
+                'nama_admin' => $row['nama_admin'],
+                'exp'        => $expires
+            ];
+
+            $payload_b64 = base64_encode(json_encode($payload));
+            $signature   = hash_hmac('sha256', $payload_b64, $secret_key);
+            $cookie_value = $payload_b64 . '|' . $signature;
 
             setcookie('mekarin_admin_auth', $cookie_value, [
-                'expires'  => time() + 900,
+                'expires'  => $expires,
                 'path'     => '/',
                 'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
                 'httponly' => true,
                 'samesite' => 'Lax'
             ]);
 
-            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-            header('Pragma: no-cache');
+            $_SESSION['id_admin']      = $row['id_admin'];
+            $_SESSION['username']      = $row['username'];
+            $_SESSION['nama_admin']    = $row['nama_admin'];
+            $_SESSION['login_expires'] = $expires;
+
             header('Location: /admin.php', true, 302);
             exit();
         } else {
@@ -171,13 +157,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="text-xs text-purple-200/70 uppercase tracking-widest">PT. Mekarin Akses Benjaya</p>
         </div>
 
+        <?php if ($expired_msg): ?>
+            <div class="mb-6 p-4 rounded-xl bg-amber-600/90 border border-amber-500/50 text-white text-sm text-center font-semibold shadow-lg">
+                <i class="fas fa-exclamation-triangle mr-2"></i><?= htmlspecialchars($expired_msg) ?>
+            </div>
+        <?php endif; ?>
+
         <?php if ($error): ?>
             <div class="mb-6 p-4 rounded-xl bg-red-600/90 border border-red-500/50 text-white text-sm text-center font-semibold shadow-lg">
                 <i class="fas fa-exclamation-circle mr-2"></i><?= htmlspecialchars($error) ?>
             </div>
         <?php endif; ?>
 
-        <form method="POST" class="space-y-5">
+        <form method="POST" action="/login.php" class="space-y-5">
             <div>
                 <label class="block text-xs font-bold text-gold-400 uppercase mb-1.5 tracking-wider">Username</label>
                 <input type="text" name="username" required class="w-full bg-purple-900/70 border border-gold-500/40 rounded-xl px-4 py-3.5 text-sm text-white outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500 transition-all placeholder-purple-400/30" placeholder="Masukkan username admin">
