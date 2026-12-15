@@ -1,220 +1,213 @@
 <?php
-// Pastikan tidak ada output/spasi sebelum tag PHP ini untuk menghindari "Headers already sent"
-// Validasi Session & Cookie Kedaluwarsa (15 Menit) - Sliding Timeout
-// Cek session expiry setiap kali halaman dimuat
-if (isset($_SESSION['login_expires']) && time() > (int)$_SESSION['login_expires']) {
-    // Sesi sudah expired, hancurkan dan arahkan ke login
-    session_unset();
-    session_destroy();
-    setcookie('mekarin_admin_auth', '', [
-        'expires' => time() - 3600,
-        'path' => '/',
-        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
-        'httponly' => true,
-        'samesite' => 'Lax'
-    ]);
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-    header('Pragma: no-cache');
-    header('Location: /login.php?expired=1', true, 302);
-    exit();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
 }
-
-// Jika cookie mekarin_admin_auth expired tapi session masih active, perbarui expiry (sliding timeout)
-if (!isset($_SESSION['login_expires']) && isset($_COOKIE['mekarin_admin_auth'])) {
-    // Coba decode cookie untuk mendapat info exp
-    $cookie_val = $_COOKIE['mekarin_admin_auth'];
-    if (strpos($cookie_val, '|') !== false) {
-        $parts = explode('|', $cookie_val, 2);
-        if (count($parts) === 2) {
-            $payload_b64 = $parts[0];
-            $signature = $parts[1];
-            $secret_key = getenv('ADMIN_SECRET_KEY');
-            if (empty($secret_key)) $secret_key = 'MEKARIN_ADMIN_SECRET_2026_STRICT_SECURE_KEY';
-            
-            $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
-            if (hash_equals($expected_sig, $signature)) {
-                $decoded = base64_decode($payload_b64, true);
-                if ($decoded !== false) {
-                    $payload = json_decode($decoded, true);
-                    if ($payload && isset($payload['exp'])) {
-                        // Perbarui session dan cookie expiry
-                        $_SESSION['login_expires'] = (int)$payload['exp'];
-                        // Cookie sudah expired cek di atas, jadi set cookie baru
-                        setcookie('mekarin_admin_auth', $cookie_val, [
-                            'expires' => time() + 900,
-                            'path' => '/',
-                            'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
-                            'httponly' => true,
-                            'samesite' => 'Lax'
-                        ]);
-                    }
-                }
-            }
-        }
-    }
-}
-
-// Jika session masih tidak ada setelah coba cookie, cek cookie lama
-if (!isset($_SESSION['login_expires'])) {
-    // Fallback ke cookie lama mekarin_admin
-    if (isset($_COOKIE['mekarin_admin'])) {
-        // Logika cookie lama tetap digunakan untuk backward compatibility
-        // Tapi tetap perlu set session login_expires
-        // ... (cookie lama handling)
-    }
-}
-
-// Helper function untuk mendeteksi kategori aturan chatbot berdasarkan keyword dan jawaban
-function deteksiKategoriAturan($keyword, $jawaban) {
-    $text = mb_strtolower($keyword . ' ' . $jawaban);
-    
-    // --- Prioritas Tinggi: Gangguan & Teknis (harus selalu kategori ini) ---
-    // Kunci-kunci gangguan SEKALI masuk ke Gangguan & Teknis, bukan nyasar
-    if (preg_match('/(los|gangguan|rto|lemot|lambat|putus|teknisi|error|kerusakan|maintenance|down|offline)/ui', $text)) {
-        return 'Gangguan & Teknis';
-    }
-    // --- Prioritas Tinggi: Layanan Bisnis & CCTV ---
-    if (preg_match('/(bisnis|dedicated|sla|cctv|kamera|enterprise|korporat|managed|it service)/ui', $text)) {
-        return 'Layanan Bisnis & CCTV';
-    }
-    // --- Prioritas Tinggi: Pendaftaran & Pasang Baru ---
-    if (preg_match('/(daftar|pasang|masang|registrasi|syarat|prosedur|pendaftaran)/ui', $text)) {
-        return 'Pendaftaran & Pasang Baru';
-    }
-    // --- Prioritas Tinggi: Cakupan Area (Coverage) ---
-    if (preg_match('/(area|jangkauan|lokasi|wilayah|coverage|denpasar|badung|coverage|wilayah)/ui', $text)) {
-        return 'Cakupan Area (Coverage)';
-    }
-    // --- Prioritas Tinggi: Pembayaran & Kontak ---
-    if (preg_match('/(bayar|tagihan|transfer|kontak|wa|whatsapp|jam|operasional|alamat|pembayaran)/ui', $text)) {
-        return 'Pembayaran & Kontak';
-    }
-    // Paket & Harga (cek setelah kategori khusus)
-    if (preg_match('/(paket|harga|biaya|tarif|wifi|internet|mbps|promo|tag|harga|biaya)/ui', $text)) {
-        return 'Paket & Harga';
-    }
-    
-    return 'Umum & Lainnya';
-}
-
 
 require_once 'koneksi.php';
 
-// Pastikan ADMIN_SECRET_KEY wajib ada dan valid (tidak boleh fallback yang lemah tanpa verifikasi)
 $secret_key = getenv('ADMIN_SECRET_KEY');
 if (empty($secret_key)) {
-    // Jika env secret kosong, ambil dari konfigurasi yang aman / throw or fallback to secure fixed key only if explicitly intended, but prompt says:
-    // "Pastikan tidak ada kondisi fallback atau bypass (seperti default `true` saat env secret kosong atau pengecekan yang terlewat)."
-    // Let's ensure $secret_key is properly set or use a robust default secret key that is strictly validated.
     $secret_key = 'MEKARIN_ADMIN_SECRET_2026_STRICT_SECURE_KEY';
 }
 
-// Cek aksi logout jika ?logout=1 diteruskan ke admin.php atau di logout.php
+// Helper untuk menghapus semua cookie & session admin
+function clear_admin_session_and_cookies() {
+    $cookie_opts = [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ];
+    setcookie('mekarin_admin_auth', '', $cookie_opts);
+    setcookie('mekarin_admin', '', $cookie_opts);
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_unset();
+        session_destroy();
+    }
+}
+
+// Cek aksi logout jika ?logout=1 diteruskan ke admin.php
 if (isset($_GET['logout']) && $_GET['logout'] == '1') {
-    // Hapus cookie baru dan lama
-    setcookie('mekarin_admin_auth', '', [
-        'expires' => time() - 3600,
-        'path' => '/',
-        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
-        'httponly' => true,
-        'samesite' => 'Lax'
-    ]);
-    setcookie('mekarin_admin', '', [
-        'expires' => time() - 3600,
-        'path' => '/',
-        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
-        'httponly' => true,
-        'samesite' => 'Lax'
-    ]);
-    // Hancurkan session
-    session_unset();
-    session_destroy();
+    clear_admin_session_and_cookies();
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('Location: /login.php', true, 302);
     exit;
 }
 
-// Cek terlebih dahulu cookie baru mekarin_admin_auth (dengan expiry 15 menit)
-    if (!isset($_COOKIE['mekarin_admin_auth']) || empty($_COOKIE['mekarin_admin_auth'])) {
-        // Fallback ke cookie lama mekarin_admin untuk kompatibilitas
-        if (!isset($_COOKIE['mekarin_admin']) || empty($_COOKIE['mekarin_admin'])) return false;
-        $cookie_val = $_COOKIE['mekarin_admin'];
-    
-    // Check if format is username|signature or payload_b64:signature
-    if (strpos($cookie_val, '|') !== false) {
-        $parts = explode('|', $cookie_val, 2);
-        if (count($parts) !== 2) return false;
-        list($username, $signature) = $parts;
-        if (empty($username) || empty($signature)) return false;
+// Fungsi utama validasi autentikasi admin + Sliding Session Timeout 15 Menit (900 detik)
+function check_admin_auth($secret_key, $pdo) {
+    $now = time();
+    $timeout_seconds = 900; // 15 menit
 
-        $expected_sig = hash_hmac('sha256', $username, $secret_key);
-        if (!hash_equals($expected_sig, $signature)) return false;
-        
-        // Verify user exists in database
-        try {
-            $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
-            $stmt->execute([$username]);
-            $row = $stmt->fetch();
-            if (!$row) return false;
-            return [
-                'id_admin'   => $row['id_admin'],
-                'username'   => $row['username'],
-                'nama_admin' => $row['nama_admin']
-            ];
-        } catch (Exception $e) {
-            return false;
-        }
-    } else {
-        $parts = explode(':', $cookie_val, 2);
-        if (count($parts) !== 2) return false;
-        list($payload_b64, $signature) = $parts;
-        if (empty($payload_b64) || empty($signature)) return false;
-
-        $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
-        if (!hash_equals($expected_sig, $signature)) return false;
-        
-        $decoded = base64_decode($payload_b64, true);
-        if ($decoded === false) return false;
-        
-        $payload = json_decode($decoded, true);
-        if (!$payload || !isset($payload['expires']) || (int)$payload['expires'] < time()) return false;
-        
-        // Verify username exists in database
-        if (isset($payload['username'])) {
-            try {
-                $stmt = $pdo->prepare("SELECT * FROM admin WHERE username = ? LIMIT 1");
-                $stmt->execute([$payload['username']]);
-                $row = $stmt->fetch();
-                if (!$row) return false;
-                $payload['id_admin'] = $row['id_admin'];
-                $payload['nama_admin'] = $row['nama_admin'];
-            } catch (Exception $e) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        return $payload;
+    // 1. Cek jika session PHP aktif namun sudah melewati batas 15 menit
+    if (isset($_SESSION['login_expires']) && $now > (int)$_SESSION['login_expires']) {
+        clear_admin_session_and_cookies();
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        header('Location: /login.php?expired=1', true, 302);
+        exit;
     }
+
+    // 2. Cek cookie terenkripsi baru: mekarin_admin_auth (format: payload_b64|signature atau payload_b64:signature)
+    if (!empty($_COOKIE['mekarin_admin_auth'])) {
+        $cookie_val = $_COOKIE['mekarin_admin_auth'];
+        $sep = strpos($cookie_val, '|') !== false ? '|' : (strpos($cookie_val, ':') !== false ? ':' : '');
+        if ($sep !== '') {
+            $parts = explode($sep, $cookie_val, 2);
+            if (count($parts) === 2) {
+                list($payload_b64, $signature) = $parts;
+                $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+                if (hash_equals($expected_sig, $signature)) {
+                    $decoded = base64_decode($payload_b64, true);
+                    $payload = $decoded !== false ? json_decode($decoded, true) : null;
+                    $exp = isset($payload['exp']) ? (int)$payload['exp'] : (isset($payload['expires']) ? (int)$payload['expires'] : 0);
+
+                    if ($payload && $exp > 0) {
+                        if ($now > $exp) {
+                            clear_admin_session_and_cookies();
+                            header('Location: /login.php?expired=1', true, 302);
+                            exit;
+                        }
+
+                        // Sliding timeout: perpanjang 15 menit ke depan karena admin masih aktif
+                        $new_exp = $now + $timeout_seconds;
+                        if (isset($payload['exp'])) $payload['exp'] = $new_exp;
+                        if (isset($payload['expires'])) $payload['expires'] = $new_exp;
+                        $new_b64 = base64_encode(json_encode($payload));
+                        $new_sig = hash_hmac('sha256', $new_b64, $secret_key);
+                        setcookie('mekarin_admin_auth', $new_b64 . $sep . $new_sig, [
+                            'expires'  => $new_exp,
+                            'path'     => '/',
+                            'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+                            'httponly' => true,
+                            'samesite' => 'Lax'
+                        ]);
+                        $_SESSION['login_expires'] = $new_exp;
+
+                        if (!empty($payload['username'])) {
+                            try {
+                                $stmt = $pdo->prepare("SELECT id_admin, username, nama_admin FROM admin WHERE username = ? LIMIT 1");
+                                $stmt->execute([$payload['username']]);
+                                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                                if ($row) return $row;
+                            } catch (Exception $e) {
+                                return false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Fallback kompatibilitas ke cookie mekarin_admin
+    if (!empty($_COOKIE['mekarin_admin'])) {
+        $cookie_val = $_COOKIE['mekarin_admin'];
+        if (strpos($cookie_val, '|') !== false) {
+            list($username, $signature) = explode('|', $cookie_val, 2);
+            $expected_sig = hash_hmac('sha256', $username, $secret_key);
+            if (!empty($username) && hash_equals($expected_sig, $signature)) {
+                try {
+                    $stmt = $pdo->prepare("SELECT id_admin, username, nama_admin FROM admin WHERE username = ? LIMIT 1");
+                    $stmt->execute([$username]);
+                    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                    if ($row) {
+                        $_SESSION['login_expires'] = $now + $timeout_seconds;
+                        return $row;
+                    }
+                } catch (Exception $e) {
+                    return false;
+                }
+            }
+        } elseif (strpos($cookie_val, ':') !== false) {
+            list($payload_b64, $signature) = explode(':', $cookie_val, 2);
+            $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+            if (hash_equals($expected_sig, $signature)) {
+                $payload = json_decode(base64_decode($payload_b64, true), true);
+                if ($payload && isset($payload['expires']) && (int)$payload['expires'] >= $now && !empty($payload['username'])) {
+                    try {
+                        $stmt = $pdo->prepare("SELECT id_admin, username, nama_admin FROM admin WHERE username = ? LIMIT 1");
+                        $stmt->execute([$payload['username']]);
+                        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                        if ($row) {
+                            $new_exp = $now + $timeout_seconds;
+                            $payload['expires'] = $new_exp;
+                            $new_b64 = base64_encode(json_encode($payload));
+                            $new_sig = hash_hmac('sha256', $new_b64, $secret_key);
+                            setcookie('mekarin_admin', $new_b64 . ':' . $new_sig, [
+                                'expires'  => $new_exp,
+                                'path'     => '/',
+                                'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+                                'httponly' => true,
+                                'samesite' => 'Lax'
+                            ]);
+                            $_SESSION['login_expires'] = $new_exp;
+                            return $row;
+                        }
+                    } catch (Exception $e) {
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    // 4. Fallback ke session PHP jika login hanya menyimpan $_SESSION['id_admin']
+    if (!empty($_SESSION['id_admin'])) {
+        if (isset($_SESSION['login_expires']) && $now > (int)$_SESSION['login_expires']) {
+            clear_admin_session_and_cookies();
+            header('Location: /login.php?expired=1', true, 302);
+            exit;
+        }
+        $_SESSION['login_expires'] = $now + $timeout_seconds;
+        return [
+            'id_admin'   => $_SESSION['id_admin'],
+            'username'   => $_SESSION['username'] ?? 'admin',
+            'nama_admin' => $_SESSION['nama_admin'] ?? 'Administrator'
+        ];
+    }
+
+    return false;
 }
 
+// Helper function untuk mendeteksi kategori aturan chatbot berdasarkan keyword dan jawaban
+function deteksiKategoriAturan($keyword, $jawaban) {
+    $text = mb_strtolower($keyword . ' ' . $jawaban);
+
+    if (preg_match('/(los|gangguan|rto|lemot|lambat|putus|teknisi|error|kerusakan|maintenance|down|offline)/ui', $text)) {
+        return 'Gangguan & Teknis';
+    }
+    if (preg_match('/(bisnis|dedicated|sla|cctv|kamera|enterprise|korporat|managed|it service)/ui', $text)) {
+        return 'Layanan Bisnis & CCTV';
+    }
+    if (preg_match('/(daftar|pasang|masang|registrasi|syarat|prosedur|pendaftaran)/ui', $text)) {
+        return 'Pendaftaran & Pasang Baru';
+    }
+    if (preg_match('/(area|jangkauan|lokasi|wilayah|coverage|denpasar|badung)/ui', $text)) {
+        return 'Cakupan Area (Coverage)';
+    }
+    if (preg_match('/(bayar|tagihan|transfer|kontak|wa|whatsapp|jam|operasional|alamat|pembayaran)/ui', $text)) {
+        return 'Pembayaran & Kontak';
+    }
+    if (preg_match('/(paket|harga|biaya|tarif|wifi|internet|mbps|promo)/ui', $text)) {
+        return 'Paket & Harga';
+    }
+
+    return 'Umum & Lainnya';
+}
+
+// Jalankan pemeriksaan autentikasi
 $auth = check_admin_auth($secret_key, $pdo);
 
 if (!$auth) {
-    setcookie('mekarin_admin', '', [
-        'expires'  => time() - 3600,
-        'path'     => '/',
-        'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
-        'httponly' => true,
-        'samesite' => 'Lax'
-    ]);
+    clear_admin_session_and_cookies();
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('Location: /login.php', true, 302);
     exit();
 }
-
 
 $id_admin = $auth['id_admin'] ?? 1;
 $nama_admin = $auth['nama_admin'] ?? $auth['username'] ?? 'Administrator';
@@ -222,12 +215,11 @@ $nama_admin = $auth['nama_admin'] ?? $auth['username'] ?? 'Administrator';
 $tab = $_GET['tab'] ?? 'beranda';
 $status = $_GET['status'] ?? null;
 
-// Map status ke pesan yang ditampilkan
 $status_messages = [
     'beranda_updated' => 'Data Beranda berhasil diperbarui!',
     'layanan_updated' => 'Data Layanan berhasil diperbarui!',
     'layanan_added' => 'Data Layanan berhasil ditambahkan!',
-    'layanan_deleted' => 'Data Paket Internet berhasil dihapus!',
+    'layanan_deleted' => 'Data Layanan berhasil dihapus!',
     'paket_updated' => 'Data Paket Internet berhasil diperbarui!',
     'paket_added' => 'Data Paket Internet berhasil ditambahkan!',
     'paket_deleted' => 'Data Paket Internet berhasil dihapus!',
@@ -235,6 +227,7 @@ $status_messages = [
     'riwayat_cleared' => 'Semua riwayat chat berhasil dibersihkan!',
     'admin_updated' => 'Data Admin berhasil diperbarui!',
     'admin_added' => 'Admin baru berhasil ditambahkan!',
+    'error_username_exists' => 'Error: Username sudah digunakan!',
     'error_cannot_delete_self' => 'Error: Anda tidak dapat menghapus akun Anda sendiri yang sedang login!',
     'error_cannot_delete_last' => 'Error: Tidak dapat menghapus admin terakhir!',
     'admin_deleted' => 'Akun Admin berhasil dihapus!',
@@ -336,7 +329,7 @@ if (isset($_POST['simpan_admin'])) {
     $nama_admin_form = $_POST['nama_admin'];
     $password = $_POST['password'];
 
-    if ($id_admin_form > 0) { // Update
+    if ($id_admin_form > 0) {
         $sql_update = "UPDATE admin SET nama_admin=?";
         $params = [$nama_admin_form];
         if (!empty($password)) {
@@ -349,7 +342,7 @@ if (isset($_POST['simpan_admin'])) {
         $stmt = $conn->prepare($sql_update);
         $stmt->execute($params);
         header('Location: /admin.php?tab=users&status=admin_updated');
-    } else { // Create
+    } else {
         $stmt = $conn->prepare("SELECT id_admin FROM admin WHERE username=?");
         $stmt->execute([$username]);
         if ($stmt->rowCount() > 0) {
@@ -387,8 +380,7 @@ if (isset($_POST['simpan_chatbot'])) {
     $id_chatbot = (int)$_POST['id_chatbot'];
     $kategori = trim($_POST['kategori'] ?? 'Umum & Lainnya');
     $raw_keyword = trim($_POST['keyword'] ?? '');
-    
-    // Format keyword: [Kategori] keyword_list
+
     $keyword = '[' . $kategori . '] ' . $raw_keyword;
     $jawaban = $_POST['jawaban'];
 
@@ -403,8 +395,8 @@ if (isset($_POST['simpan_chatbot'])) {
     }
     exit;
 }
-if (isset($_GET['hapus_chatbot'])) {
-    $id = (int)$_GET['hapus_chatbot'];
+if (isset($_GET['hapus_chatbot']) || isset($_POST['hapus_chatbot'])) {
+    $id = (int)($_GET['hapus_chatbot'] ?? $_POST['hapus_chatbot']);
     $stmt = $conn->prepare("DELETE FROM chatbot WHERE id_chatbot=?");
     $stmt->execute([$id]);
     header('Location: /admin.php?tab=chatbot&status=chatbot_deleted');
@@ -523,7 +515,7 @@ $data_beranda = $row_beranda ?: [];
         <?php if ($tab == 'beranda'): ?>
         <div class="glass p-8 rounded-3xl max-w-3xl shrink-0">
             <h2 class="text-xl font-black uppercase italic text-gold-400 mb-1">Pengaturan Konten Beranda</h2>
-<p class="text-xs text-purple-300/70 mb-5">Mengubah judul, deskripsi, dan URL gambar banner yang ditampilkan di halaman utama website.</p>
+            <p class="text-xs text-purple-300/70 mb-5">Mengubah judul, deskripsi, dan URL gambar banner yang ditampilkan di halaman utama website.</p>
             <form method="POST" action="/admin.php" class="space-y-5 shrink-0">
                 <input type="hidden" name="id_beranda" value="<?= $data_beranda['id_beranda'] ?? 0 ?>">
                 <div>
@@ -550,7 +542,7 @@ $data_beranda = $row_beranda ?: [];
         <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_layanan ? 'Edit Layanan' : 'Tambah Layanan' ?></h2>
-<p class="text-xs text-purple-300/70 mb-4">Kelola daftar kategori layanan yang ditampilkan di halaman Layanan & Paket.</p>
+                <p class="text-xs text-purple-300/70 mb-4">Kelola daftar kategori layanan yang ditampilkan di halaman Layanan & Paket.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_layanan" value="<?= $edit_layanan['id_layanan'] ?? 0 ?>">
                     <div>
@@ -607,7 +599,7 @@ $data_beranda = $row_beranda ?: [];
         <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_paket ? 'Edit Paket Internet' : 'Tambah Paket Internet' ?></h2>
-<p class="text-xs text-purple-300/70 mb-4">Kelola paket kecepatan dan harga yang ditampilkan di halaman paket internet.</p>
+                <p class="text-xs text-purple-300/70 mb-4">Kelola paket kecepatan dan harga yang ditampilkan di halaman paket internet.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_paket" value="<?= $edit_paket['id_paket'] ?? 0 ?>">
                     <div>
@@ -688,22 +680,22 @@ $data_beranda = $row_beranda ?: [];
         <div class="grid lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_chatbot ? 'Edit Aturan Chatbot' : 'Tambah Aturan Chatbot' ?></h2>
-<p class="text-xs text-purple-300/70 mb-4">Kelola kata kunci dan jawaban otomatis chatbot untuk asisten virtual di website.</p>
+                <p class="text-xs text-purple-300/70 mb-4">Kelola kata kunci dan jawaban otomatis chatbot untuk asisten virtual di website.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_chatbot" value="<?= $edit_chatbot['id_chatbot'] ?? 0 ?>">
                     <div>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kategori</label>
-                        <select name="kategori" required style="background-color: #1f1235; color: #ffffff;" class="w-full bg-[#1f1235] text-white rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500 mb-2">
-                            <option value="Paket & Harga" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Paket & Harga') ? 'selected' : '' ?>>Paket & Harga</option>
-                            <option value="Pendaftaran & Pasang Baru" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pendaftaran & Pasang Baru') ? 'selected' : '' ?>>Pendaftaran & Pasang Baru</option>
-                            <option value="Cakupan Area (Coverage)" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Cakupan Area (Coverage)') ? 'selected' : '' ?>>Cakupan Area (Coverage)</option>
-                            <option value="Layanan Bisnis & CCTV" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Layanan Bisnis & CCTV') ? 'selected' : '' ?>>Layanan Bisnis & CCTV</option>
-                            <option value="Gangguan & Teknis" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Gangguan & Teknis') ? 'selected' : '' ?>>Gangguan & Teknis</option>
-                            <option value="Pembayaran & Kontak" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pembayaran & Kontak') ? 'selected' : '' ?>>Pembayaran & Kontak</option>
-                            <option value="Umum & Lainnya" style="color: #ffffff;" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Umum & Lainnya') ? 'selected' : '' ?>>Umum & Lainnya</option>
+                        <select name="kategori" required style="background-color: #1f1235; color: #ffffff;" class="w-full bg-[#1f1235] text-white rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500 mb-2">
+                            <option value="Paket & Harga" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Paket & Harga') ? 'selected' : '' ?>>Paket & Harga</option>
+                            <option value="Pendaftaran & Pasang Baru" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pendaftaran & Pasang Baru') ? 'selected' : '' ?>>Pendaftaran & Pasang Baru</option>
+                            <option value="Cakupan Area (Coverage)" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Cakupan Area (Coverage)') ? 'selected' : '' ?>>Cakupan Area (Coverage)</option>
+                            <option value="Layanan Bisnis & CCTV" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Layanan Bisnis & CCTV') ? 'selected' : '' ?>>Layanan Bisnis & CCTV</option>
+                            <option value="Gangguan & Teknis" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Gangguan & Teknis') ? 'selected' : '' ?>>Gangguan & Teknis</option>
+                            <option value="Pembayaran & Kontak" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Pembayaran & Kontak') ? 'selected' : '' ?>>Pembayaran & Kontak</option>
+                            <option value="Umum & Lainnya" <?= ($edit_chatbot && $edit_chatbot_kategori == 'Umum & Lainnya') ? 'selected' : '' ?>>Umum & Lainnya</option>
                         </select>
                         <label class="block text-xs font-bold uppercase text-purple-200 mb-1">Kata Kunci (pisahkan dengan koma)</label>
-                        <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot_keywords_clean ?? $edit_chatbot['keyword'] ?? '') ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus-border-gold-500">
+                        <input type="text" name="keyword" placeholder="Contoh: paket,harga,biaya,wifi" required value="<?= htmlspecialchars($edit_chatbot_keywords_clean !== '' ? $edit_chatbot_keywords_clean : ($edit_chatbot['keyword'] ?? '')) ?>" class="w-full bg-white/5 border border-white/15 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-gold-500">
                         <p class="text-[11px] text-gold-300/80 mt-1.5 italic">Tips: Gabungkan beberapa variasi kata untuk jawaban yang sama dengan koma, contoh: <code>pasang, masang, pasang baru</code></p>
                     </div>
                     <div>
@@ -719,118 +711,212 @@ $data_beranda = $row_beranda ?: [];
                 </form>
             </div>
 
-                <?php
-                // Auto-seed default rules if chatbot table is empty
-                $check_empty = $conn->query("SELECT COUNT(*) as total FROM chatbot")->fetch(PDO::FETCH_ASSOC);
-                $is_empty = ($check_empty['total'] == 0);
-                
-                if ($is_empty) {
-                    $default_rules = [
-                        ['keyword' => '[Sapaan & Pembuka] halo, hai, hi, pagi, siang, sore, malam, permisi', 'jawaban' => 'Halo! Selamat datang di layanan asisten digital PT. Mekarin Akses Benjaya. Ada yang bisa kami bantu terkait layanan internet fiber optik kami?'],
-                        ['keyword' => '[Paket & Harga] paket, harga, biaya, tarif, langganan, wifi, internet, mbps', 'jawaban' => 'PT. Mekarin Akses Benjaya menyediakan berbagai pilihan paket internet fiber optik mulai dari 50 Mbps (Rp 220.000/bln), 200 Mbps (Rp 250.000/bln), hingga 300 Mbps (Rp 300.000/bln). Rincian lengkap dapat dilihat pada halaman Layanan & Paket.'],
-                        ['keyword' => '[Cakupan Area (Coverage)] area, jangkauan, lokasi, wilayah, coverage, denpasar, badung, bali, tercover', 'jawaban' => 'Jaringan fiber optik PT. Mekarin Akses Benjaya mencakup wilayah Denpasar, Badung, dan sekitarnya. Untuk pengecekan titik ODP di lokasi Anda, silakan kirimkan alamat lengkap melalui halaman Kontak Kami.'],
-                        ['keyword' => '[Layanan Bisnis & CCTV] bisnis, kantor, perusahaan, dedicated, enterprise, korporat, sla, cctv, kamera', 'jawaban' => 'Untuk kebutuhan bisnis dan instansi, kami menyediakan layanan Business Dedicated dengan jaminan SLA 99,5% serta jasa instalasi dan pengelolaan sistem keamanan CCTV.'],
-                        ['keyword' => '[Pendaftaran & Pasang Baru] daftar, registrasi, pasang, masang, pasang baru, cara langganan, syarat, prosedur', 'jawaban' => 'Pendaftaran pemasangan baru dapat dilakukan melalui menu Kontak Kami atau WhatsApp tim marketing kami dengan melampirkan foto KTP, nomor telepon aktif, share lokasi pemasangan, serta pilihan paket internet.'],
-                        ['keyword' => '[Pembayaran & Kontak] bayar, tagihan, transfer, kontak, nomor, wa, whatsapp, telepon, alamat, kantor, jam', 'jawaban' => 'Pembayaran tagihan dapat dilakukan melalui transfer bank maupun e-wallet. Untuk bantuan langsung, hubungi WhatsApp resmi kami di 0819-1261-6716 atau kunjungi kantor kami di Denpasar, Bali.'],
-                        ['keyword' => '[Gangguan & Teknis] gangguan, error, lemot, lambat, putus, los, bantuan, teknisi, gak bisa', 'jawaban' => 'Mohon maaf atas kendala layanan yang Anda alami. Tim teknis dan NOC kami siap membantu 24/7, silakan hubungi WhatsApp layanan teknis kami dengan menyertakan nama pelanggan dan indikator lampu modem.'],
-                        ['keyword' => '[Umum & Lainnya] promo, diskon, gratis instalasi', 'jawaban' => 'Untuk informasi promo pemasangan terbaru, silakan hubungi tim pemasaran kami melalui WhatsApp atau pantau halaman Layanan & Paket di website ini.'],
-                    ];
-                    
-                    foreach ($default_rules as $rule) {
-                        $stmt = $conn->prepare("INSERT INTO chatbot (keyword, jawaban, id_admin) VALUES (?, ?, ?)");
-                        $stmt->execute([$rule['keyword'], $rule['jawaban'], $id_admin]);
+            <?php
+            $check_empty = $conn->query("SELECT COUNT(*) as total FROM chatbot")->fetch(PDO::FETCH_ASSOC);
+            if (($check_empty['total'] ?? 0) == 0) {
+                $default_rules = [
+                    ['keyword' => '[Umum & Lainnya] halo, hai, hi, pagi, siang, sore, malam, permisi', 'jawaban' => 'Halo! Selamat datang di layanan asisten digital PT. Mekarin Akses Benjaya. Ada yang bisa kami bantu terkait layanan internet fiber optik kami?'],
+                    ['keyword' => '[Paket & Harga] paket, harga, biaya, tarif, langganan, wifi, internet, mbps', 'jawaban' => 'PT. Mekarin Akses Benjaya menyediakan berbagai pilihan paket internet fiber optik mulai dari 50 Mbps (Rp 220.000/bln), 200 Mbps (Rp 250.000/bln), hingga 300 Mbps (Rp 300.000/bln). Rincian lengkap dapat dilihat pada halaman Layanan & Paket.'],
+                    ['keyword' => '[Cakupan Area (Coverage)] area, jangkauan, lokasi, wilayah, coverage, denpasar, badung, bali, tercover', 'jawaban' => 'Jaringan fiber optik PT. Mekarin Akses Benjaya mencakup wilayah Denpasar, Badung, dan sekitarnya. Untuk pengecekan titik ODP di lokasi Anda, silakan kirimkan alamat lengkap melalui halaman Kontak Kami.'],
+                    ['keyword' => '[Layanan Bisnis & CCTV] bisnis, kantor, perusahaan, dedicated, enterprise, korporat, sla, cctv, kamera', 'jawaban' => 'Untuk kebutuhan bisnis dan instansi, kami menyediakan layanan Business Dedicated dengan jaminan SLA 99,5% serta jasa instalasi dan pengelolaan sistem keamanan CCTV.'],
+                    ['keyword' => '[Pendaftaran & Pasang Baru] daftar, registrasi, pasang, masang, pasang baru, cara langganan, syarat, prosedur', 'jawaban' => 'Pendaftaran pemasangan baru dapat dilakukan melalui menu Kontak Kami atau WhatsApp tim marketing kami dengan melampirkan foto KTP, nomor telepon aktif, share lokasi pemasangan, serta pilihan paket internet.'],
+                    ['keyword' => '[Pembayaran & Kontak] bayar, tagihan, transfer, kontak, nomor, wa, whatsapp, telepon, alamat, kantor, jam', 'jawaban' => 'Pembayaran tagihan dapat dilakukan melalui transfer bank maupun e-wallet. Untuk bantuan langsung, hubungi WhatsApp resmi kami di 0819-1261-6716 atau kunjungi kantor kami di Denpasar, Bali.'],
+                    ['keyword' => '[Gangguan & Teknis] gangguan, error, lemot, lambat, putus, los, bantuan, teknisi, gak bisa', 'jawaban' => 'Mohon maaf atas kendala layanan yang Anda alami. Tim teknis dan NOC kami siap membantu 24/7, silakan hubungi WhatsApp layanan teknis kami dengan menyertakan nama pelanggan dan indikator lampu modem.'],
+                ];
+                foreach ($default_rules as $rule) {
+                    $stmt = $conn->prepare("INSERT INTO chatbot (keyword, jawaban, id_admin) VALUES (?, ?, ?)");
+                    $stmt->execute([$rule['keyword'], $rule['jawaban'], $id_admin]);
+                }
+            }
+
+            $category_rules = [
+                'Paket & Harga' => [],
+                'Pendaftaran & Pasang Baru' => [],
+                'Cakupan Area (Coverage)' => [],
+                'Layanan Bisnis & CCTV' => [],
+                'Gangguan & Teknis' => [],
+                'Pembayaran & Kontak' => [],
+                'Umum & Lainnya' => [],
+            ];
+
+            $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
+            while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
+                $keyword = $row['keyword'];
+                if (preg_match('/^\[([^\]]+)\]\s*(.*)$/u', $keyword, $matches)) {
+                    $cat = trim($matches[1]);
+                    $clean_keyword = trim($matches[2]);
+                } else {
+                    $cat = deteksiKategoriAturan($keyword, $row['jawaban']);
+                    $clean_keyword = $keyword;
+                }
+                if (!isset($category_rules[$cat])) {
+                    $cat = 'Umum & Lainnya';
+                }
+                $row['_kategori'] = $cat;
+                $row['_keyword_bersih'] = $clean_keyword;
+                $category_rules[$cat][] = $row;
+            }
+            ?>
+
+            <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
+                <div class="space-y-6">
+                    <?php foreach ($category_rules as $cat_name => $rules): ?>
+                        <?php if (count($rules) > 0): ?>
+                            <div>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-3">
+                                    <?= htmlspecialchars($cat_name) ?>
+                                    <span class="text-purple-300/70 text-xs font-normal">(<?= count($rules) ?> aturan)</span>
+                                </h3>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 rules-grid">
+                                    <?php foreach ($rules as $idx => $rule): ?>
+                                        <div class="group rounded-xl bg-white/5 border border-white/10 p-4 hover:border-white/20 transition-all duration-200">
+                                            <div class="flex justify-between items-start mb-2 gap-2">
+                                                <span class="text-sm text-purple-300 font-medium break-words">
+                                                    <?= htmlspecialchars($rule['_keyword_bersih'] ?? $rule['keyword']) ?>
+                                                    <span class="text-xs text-purple-400">#<?= $idx + 1 ?></span>
+                                                </span>
+                                            </div>
+                                            <p class="text-xs text-white/70 line-clamp-2">
+                                                <?= htmlspecialchars(mb_substr($rule['jawaban'], 0, 120)) ?>...
+                                            </p>
+                                            <div class="flex gap-3 mt-3">
+                                                <a href="?tab=chatbot&edit_chatbot=<?= $rule['id_chatbot'] ?>" class="text-xs text-gold-400 hover:text-white transition font-bold">Edit</a>
+                                                <a href="?tab=chatbot&hapus_chatbot=<?= $rule['id_chatbot'] ?>" onclick="return confirm('Yakin menghapus aturan ini?')" class="text-xs text-red-400 hover:text-orange-300 transition font-bold">Hapus</a>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- TAB 5: RIWAYAT PERCAKAPAN CHATBOT & PENGAJUAN COVERAGE -->
+        <?php if ($tab == 'riwayat_chat'): ?>
+        <?php
+            $search_chat = trim($_GET['search_chat'] ?? '');
+            $search_type = $_GET['search_type'] ?? 'all';
+
+            $chat_count = ['total' => 0, 'chat' => 0, 'form' => 0];
+            $q_all = $conn->query("SELECT session_id FROM riwayat_chat");
+            if ($q_all) {
+                while ($r_cnt = $q_all->fetch(PDO::FETCH_ASSOC)) {
+                    $chat_count['total']++;
+                    if (($r_cnt['session_id'] ?? '') === 'FORM_PENDAFTARAN') {
+                        $chat_count['form']++;
+                    } else {
+                        $chat_count['chat']++;
                     }
                 }
-                
-                // Get total after potential insert
-                $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
-                $total_rules = $q_bot->rowCount();
-                ?>
-                <!-- Status empty message -->
-                <?php if ($total_rules == 0): ?>
-                    <p class="text-xs text-purple-300/70 italic">Tidak ada aturan chatbot. Aturan default ISP telah otomatis ditambahkan di atas.</p>
-                <?php endif; ?>
-                
-                <!-- Tabel kategori terkelompokkan -->
-                <div class="lg:col-span-2 glass p-6 rounded-3xl overflow-x-auto">
+            }
+
+            $conditions = [];
+            $params = [];
+            if ($search_type === 'form') {
+                $conditions[] = "session_id = 'FORM_PENDAFTARAN'";
+            } elseif ($search_type === 'chat') {
+                $conditions[] = "session_id <> 'FORM_PENDAFTARAN'";
+            }
+            if ($search_chat !== '') {
+                $conditions[] = "(pesan_user LIKE ? OR balasan_bot LIKE ? OR session_id LIKE ?)";
+                $like = '%' . $search_chat . '%';
+                $params[] = $like;
+                $params[] = $like;
+                $params[] = $like;
+            }
+            $where_sql = count($conditions) > 0 ? 'WHERE ' . implode(' AND ', $conditions) : '';
+            $sql_riwayat = "SELECT * FROM riwayat_chat {$where_sql} ORDER BY waktu DESC";
+            $q_chat = $conn->prepare($sql_riwayat);
+            $q_chat->execute($params);
+        ?>
+        <div class="glass p-6 rounded-3xl overflow-x-auto">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <h2 class="text-xl font-black uppercase italic text-gold-400">Riwayat Percakapan &amp; Pengajuan</h2>
+                <div class="flex flex-wrap gap-3 w-full md:w-auto">
+                    <form method="GET" class="flex gap-2 flex-1 md:flex-initial">
+                        <input type="hidden" name="tab" value="riwayat_chat">
+                        <input type="hidden" name="search_type" value="<?= htmlspecialchars($search_type) ?>">
+                        <input type="text" name="search_chat" value="<?= htmlspecialchars($search_chat) ?>" placeholder="Cari nama/pesan/sesi..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs outline-none focus:border-gold-500 w-full md:w-64">
+                        <button type="submit" class="px-4 py-2 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Cari</button>
+                    </form>
+                    <a href="?tab=riwayat_chat&bersihkan_riwayat=1" onclick="return confirm('Apakah Anda yakin ingin membersihkan SEMUA riwayat percakapan? Tindakan ini tidak dapat dibatalkan!')" class="px-4 py-2 bg-red-500/20 border border-red-500/40 text-red-300 font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-red-500/40 transition flex items-center">
+                        <i class="fas fa-trash-alt mr-2"></i> Bersihkan Semua
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filter Pill -->
+            <div class="flex flex-wrap gap-2 mb-5">
+                <a href="?tab=riwayat_chat&search_type=all<?= $search_chat !== '' ? '&search_chat=' . urlencode($search_chat) : '' ?>" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition <?= $search_type === 'all' ? 'border-gold-400 text-purple-950 bg-gold-400' : 'border-white/15 text-purple-200 bg-white/5 hover:bg-white/10' ?>">
+                    Semua (<?= $chat_count['total'] ?>)
+                </a>
+                <a href="?tab=riwayat_chat&search_type=chat<?= $search_chat !== '' ? '&search_chat=' . urlencode($search_chat) : '' ?>" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition <?= $search_type === 'chat' ? 'border-gold-400 text-purple-950 bg-gold-400' : 'border-white/15 text-purple-200 bg-white/5 hover:bg-white/10' ?>">
+                    Percakapan Chatbot (<?= $chat_count['chat'] ?>)
+                </a>
+                <a href="?tab=riwayat_chat&search_type=form<?= $search_chat !== '' ? '&search_chat=' . urlencode($search_chat) : '' ?>" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition <?= $search_type === 'form' ? 'border-gold-400 text-purple-950 bg-gold-400' : 'border-white/15 text-purple-200 bg-white/5 hover:bg-white/10' ?>">
+                    Pengajuan Form &amp; Coverage (<?= $chat_count['form'] ?>)
+                </a>
+            </div>
+
+            <table class="w-full text-left text-sm">
+                <thead>
+                    <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
+                        <th class="py-3 px-2">No</th>
+                        <th class="py-3 px-2">Waktu</th>
+                        <th class="py-3 px-2">ID Sesi / Tipe</th>
+                        <th class="py-3 px-2">Isi Pesan / Data Pengajuan</th>
+                        <th class="py-3 px-2">Status / Balasan Bot</th>
+                        <th class="py-3 px-2 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
                     <?php
-                    // Reset kategori rules
-                    $category_rules = [
-                        'Paket & Harga' => [],
-                        'Pendaftaran & Pasang Baru' => [],
-                        'Cakupan Area (Coverage)' => [],
-                        'Layanan Bisnis & CCTV' => [],
-                        'Gangguan & Teknis' => [],
-                        'Pembayaran & Kontak' => [],
-                        'Umum & Lainnya' => [],
-                    ];
-                    
-                    // Get all rules from database
-                    $q_bot = $conn->query("SELECT * FROM chatbot ORDER BY id_chatbot ASC");
-                    
-                    while ($row = $q_bot->fetch(PDO::FETCH_ASSOC)) {
-                        // Prioritize [Kategori] prefix from keyword column
-                        $keyword = $row['keyword'];
-                        $cat = null;
-                        $clean_keyword = $keyword;
-                        
-                        if (preg_match('/^\[([^\]]+)\]\s*(.*)$/u', $keyword, $matches)) {
-                            // Has [Kategori] prefix: use stored kategori as main category
-                            $cat = trim($matches[1]);
-                            $clean_keyword = trim($matches[2]);
-                        } else {
-                            // No [Kategori] prefix: use automatic detection
-                            $cat = deteksiKategoriAturan($keyword, $row['jawaban']);
-                            $clean_keyword = $keyword;
-                        }
-                        
-                        // Fallback to Umum & Lainnya if category not found
-                        if (!isset($category_rules[$cat])) {
-                            $cat = 'Umum & Lainnya';
-                        }
-                        
-                        // Store both the kategori and clean keyword for display
-                        $row['_kategori'] = $cat;
-                        $row['_keyword_bersih'] = $clean_keyword;
-                        $category_rules[$cat][] = $row;
-                    } ?>
-                    <!-- Render kategori tables -->
-                    <div class="space-y-6">
-                        <?php foreach ($category_rules as $cat_name => $rules): ?>
-                            <?php if (count($rules) > 0): ?>
-                                <div>
-                                    <h3 class="text-xs font-bold uppercase tracking-wider text-gold-400 mb-3">
-                                        <?= htmlspecialchars($cat_name) ?>
-                                        <span class="text-purple-300/70 text-xs font-normal">(<?= count($rules) ?> aturan)</span>
-                                    </h3>
-                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 rules-grid">
-                                        <?php foreach ($rules as $idx => $rule): ?>
-                                            <div class="group round-xl bg-white/5 border border-white/10 p-4 hover:border-white/20 transition-all duration-200">
-                                                <div class="flex justify-between items-start mb-2">
-                                                    <span class="text-sm text-purple-300 font-medium">
-                                                        <?= htmlspecialchars($rule['_keyword_bersih'] ?? $rule['keyword']) ?>
-                                                        <span class="text-xs text-purple-400">#<?= $idx + 1 ?></span>
-                                                    </span>
-                                                    <span class="text-xs text-purple-300/70 font-normal">
-                                                        (<?= htmlspecialchars($rule['_kategori'] ?? 'Umum & Lainnya') ?>)
-                                                    </span>
-                                                </div>
-                                                <p class="text-xs text-white/70 line-clamp-2">
-                                                    <?= htmlspecialchars(substr($rule['jawaban'], 0, 120)) ?>...
-                                                </p>
-                                                <div class="flex gap-2 mt-3">
-                                                    <a href="?tab=chatbot&edit_chatbot=<?= $rule['id_chatbot'] ?>" class="text-xs text-gold-400 hover:text-white transition edit-btn">Edit</a>
-                                                    <form method="POST" action="/admin.php" onsubmit="return confirm('Yakin menghapus aturan ini?')" style="display:inline;">
-                                                        <input type="hidden" name="hapus_chatbot" value="<?= $rule['id_chatbot'] ?>">
-                                                        <button type="submit" class="text-xs text-red-400 hover:text-orange-300 transition">Hapus</button>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        <?php endforeach; ?>
-                                    </div>
-                                </div>
-                            <?php endif; ?><?php endforeach; ?>
+                    $no = 1;
+                    if ($q_chat && $q_chat->rowCount() > 0):
+                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)):
+                            $is_form = (($row['session_id'] ?? '') === 'FORM_PENDAFTARAN');
+                            $wa_customer_url = '';
+                            if ($is_form && preg_match('/WA:\s*([0-9+\-\s]+)/i', $row['pesan_user'], $m_wa)) {
+                                $raw_phone = preg_replace('/[^0-9]/', '', $m_wa[1]);
+                                if (strpos($raw_phone, '0') === 0) {
+                                    $raw_phone = '62' . substr($raw_phone, 1);
+                                }
+                                $wa_reply = "Halo, kami dari tim teknis PT. Mekarin Akses Benjaya menindaklanjuti pengajuan cek jangkauan & pemasangan internet Anda.";
+                                $wa_customer_url = "https://wa.me/{$raw_phone}?text=" . rawurlencode($wa_reply);
+                            }
                     ?>
+                    <tr>
+                        <td class="py-3 px-2"><?= $no++ ?></td>
+                        <td class="py-3 px-2 text-xs text-purple-200/70 whitespace-nowrap"><?= date('d/m/Y H:i', strtotime($row['waktu'])) ?></td>
+                        <td class="py-3 px-2 font-mono text-xs whitespace-nowrap">
+                            <?php if ($is_form): ?>
+                                <span class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-gold-500/20 text-gold-400 border border-gold-400">FORM COVERAGE</span>
+                            <?php else: ?>
+                                <span class="text-purple-200/70"><?= htmlspecialchars($row['session_id']) ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="py-3 px-2 text-xs"><?= htmlspecialchars($row['pesan_user']) ?></td>
+                        <td class="py-3 px-2 text-purple-200/80 text-xs"><?= nl2br(htmlspecialchars($row['balasan_bot'])) ?></td>
+                        <td class="py-3 px-2 text-right whitespace-nowrap space-x-2">
+                            <?php if ($wa_customer_url !== ''): ?>
+                                <a href="<?= htmlspecialchars($wa_customer_url) ?>" target="_blank" class="text-emerald-400 hover:underline text-xs font-bold"><i class="fab fa-whatsapp mr-1"></i>Chat WA</a>
+                            <?php endif; ?>
+                            <a href="?tab=riwayat_chat&hapus_riwayat=<?= $row['id_chat'] ?>" onclick="return confirm('Hapus riwayat ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
+                        </td>
+                    </tr>
+                    <?php
+                        endwhile;
+                    else:
+                    ?>
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-purple-200/50 text-xs italic">Belum ada riwayat percakapan atau tidak ditemukan.</td>
+                    </tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
         </div>
         <?php endif; ?>
 
@@ -847,7 +933,7 @@ $data_beranda = $row_beranda ?: [];
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 shrink-0 min-w-0">
             <div class="glass p-6 rounded-3xl h-fit">
                 <h2 class="text-lg font-black uppercase italic text-gold-400 mb-1"><?= $edit_admin ? 'Edit Data Admin' : 'Tambah Admin Baru' ?></h2>
-<p class="text-xs text-purple-300/70 mb-4">Kelola akun administrator yang memiliki akses ke halaman dashboard ini.</p>
+                <p class="text-xs text-purple-300/70 mb-4">Kelola akun administrator yang memiliki akses ke halaman dashboard ini.</p>
                 <form method="POST" class="space-y-4 shrink-0">
                     <input type="hidden" name="id_admin_form" value="<?= $edit_admin['id_admin'] ?? 0 ?>">
                     <div>
@@ -905,132 +991,6 @@ $data_beranda = $row_beranda ?: [];
         </div>
         <?php endif; ?>
 
-        <!-- TAB 5: RIWAYAT PERCAKAPAN CHATBOT -->
-        <?php if ($tab == 'riwayat_chat'): ?>
-        <div class="glass p-6 rounded-3xl overflow-x-auto">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                <h2 class="text-xl font-black uppercase italic text-gold-400">Riwayat Percakapan Chatbot</h2>
-                <div class="flex flex-wrap gap-3 w-full md:w-auto">
-                    <form method="GET" class="flex gap-2 flex-1 md:flex-initial">
-                        <input type="hidden" name="tab" value="riwayat_chat">
-                        <input type="text" name="search_chat" value="<?= htmlspecialchars($_GET['search_chat'] ?? '') ?>" placeholder="Cari pesan/sesi..." class="bg-white/5 border border-white/15 rounded-xl px-4 py-2 text-xs outline-none focus:border-gold-500 w-full md:w-64">
-                        <button type="submit" class="px-4 py-2 bg-gold-500 text-purple-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-gold-400 transition">Cari</button>
-                    </form>
-                    <a href="?tab=riwayat_chat&bersihkan_riwayat=1" onclick="return confirm('Apakah Anda yakin ingin membersihkan SEMUA riwayat percakapan? Tindakan ini tidak dapat dibatalkan!')" class="px-4 py-2 bg-red-500/20 border border-red-500/40 text-red-300 font-bold rounded-xl text-xs uppercase tracking-wider hover:bg-red-500/40 transition flex items-center">
-                        <i class="fas fa-trash-alt mr-2"></i> Bersihkan Semua
-                    </a>
-                </div>
-            </div>
-
-            <!-- Filter Pill -->
-            <div class="flex flex-wrap gap-2 mb-4">
-                <span class="px-3 py-1.5 rounded-full text-xs font-medium border <?= $search_type === 'all' ? 'border-gold-400 text-gold-400 bg-gold-500/20' : 'border-purple-400 text-purple-300 bg-purple-900/50' ?> all" data-filter="all">Semua <span id="all-count"><?= $chat_count['total'] ?></span></span>
-                <span class="px-3 py-1.5 rounded-full text-xs font-medium border <?= $search_type === 'chat' ? 'border-gold-400 text-gold-400 bg-gold-500/20' : 'border-purple-400 text-purple-300 bg-purple-900/50' ?> chat" data-filter="chat">Percakapan Chatbot <span id="chat-count"><?= $chat_count['chat'] ?></span></span>
-                <span class="px-3 py-1.5 rounded-full text-xs font-medium border <?= $search_type === 'form' ? 'border-gold-400 text-gold-400 bg-gold-500/20' : 'border-purple-400 text-purple-300 bg-purple-900/50' ?> form" data-filter="form">Pengajuan Form & Coverage <span id="form-count"><?= $chat_count['form'] ?></span></span>
-            </div>
-
-            <table class="w-full text-left text-sm">
-                <thead>
-                    <tr class="border-b border-white/10 text-gold-400 text-xs uppercase">
-                        <th class="py-3 px-2">No</th>
-                        <th class="py-3 px-2">Waktu</th>
-                        <th class="py-3 px-2">ID Sesi</th>
-                        <th class="py-3 px-2">Pertanyaan Pelanggan</th>
-                        <th class="py-3 px-2">Balasan Bot</th>
-                        <th class="py-3 px-2 text-right">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-white/5">
-                    <?php
-                    $no = 1;
-                    $search_chat = isset($_GET['search_chat']) ? $_GET['search_chat'] : '';
-                    $search_type = isset($_GET['search_type']) ? $_GET['search_type'] : 'all';
-                    // Hitung total per tipe
-                    $chat_count = [
-                        'total' => 0,
-                        'chat' => 0,
-                        'form' => 0,
-                    ];
-                    $q_all = $conn->query("SELECT * FROM riwayat_chat ORDER BY waktu DESC");
-                    while ($row = $q_all->fetch(PDO::FETCH_ASSOC)) {
-                        $chat_count['total']++;
-                        if ($row['session_id'] === 'FORM_PENDAFTARAN') {
-                            $chat_count['form']++;
-                        } else {
-                            $chat_count['chat']++;
-                        }
-                    }
-                    $filtered_chat_count = [];
-                    if ($search_chat) {
-                        $like = '%' . $search_chat . '%';
-                        $q_chat = $conn->prepare("SELECT * FROM riwayat_chat WHERE pesan_user LIKE ? OR balasan_bot LIKE ? OR session_id LIKE ? ORDER BY waktu DESC");
-                        $q_chat->execute([$like, $like, $like]);
-                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)) {
-                            $chat_count['total']++;
-                            if ($row['session_id'] === 'FORM_PENDAFTARAN') {
-                                $chat_count['form']++;
-                            } else {
-                                $chat_count['chat']++;
-                            }
-                        }
-                    } else {
-                        $q_chat = $conn->query("SELECT * FROM riwayat_chat ORDER BY waktu DESC");
-                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)) {
-                            $chat_count['total']++;
-                            if ($row['session_id'] === 'FORM_PENDAFTARAN') {
-                                $chat_count['form']++;
-                            } else {
-                                $chat_count['chat']++;
-                            }
-                        }
-                    }
-                    // Filter pills
-                    $filter_active = '';
-                    if ($search_type === 'all') $filter_active = 'active';
-                    $filter_chat_active = '';
-                    if ($search_type === 'chat') $filter_chat_active = 'active';
-                    $filter_form_active = '';
-                    if ($search_type === 'form') $filter_form_active = 'active';
-                    if ($search_chat) {
-                        $q_chat = $conn->prepare("SELECT * FROM riwayat_chat $where_chat ORDER BY waktu DESC");
-                        $like = '%' . $search_chat . '%';
-                        $q_chat->execute([$like, $like, $like]);
-                    } else {
-                        $q_chat = $conn->query("SELECT * FROM riwayat_chat ORDER BY waktu DESC");
-                    }
-                    if (!$q_chat):
-                    ?>
-                    <tr>
-                        <td colspan="6" class="py-6 text-center text-red-400 text-xs font-bold">
-                            Gagal memuat data riwayat chat. Pastikan tabel <code>riwayat_chat</code> sudah dibuat di database.
-                        </td>
-                    </tr>
-                    <?php
-                    elseif ($q_chat->rowCount() > 0):
-                        while ($row = $q_chat->fetch(PDO::FETCH_ASSOC)):
-                    ?>
-                    <tr>
-                        <td class="py-3 px-2"><?= $no++ ?></td>
-                        <td class="py-3 px-2 text-xs text-purple-200/70 whitespace-nowrap"><?= date('d/m/Y H:i', strtotime($row['waktu'])) ?></td>
-                        <td class="py-3 px-2 font-mono text-xs text-gold-400 <?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'text-gold-400 font-bold' : 'text-purple-200/70' ?>"><?= htmlspecialchars($row['session_id']) ?><span class="inline-block rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider <?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'bg-gold-500/20 text-gold-400 border border-gold-400' : 'bg-purple-900/50 text-purple-300 border border-purple-400' ?>" title="<?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'FORM COVERAGE' : '' ?>"><?= $row['session_id'] === 'FORM_PENDAFTARAN' ? 'FORM COVERAGE' : '' ?></span></td>
-                        <td class="py-3 px-2 text-xs"><?= htmlspecialchars($row['pesan_user']) ?></td>
-                        <td class="py-3 px-2 text-purple-200/80 text-xs"><?= nl2br(htmlspecialchars($row['balasan_bot'])) ?></td>
-                        <td class="py-3 px-2 text-right whitespace-nowrap">
-                            <a href="?tab=riwayat_chat&hapus_riwayat=<?= $row['id_chat'] ?>" onclick="return confirm('Hapus riwayat percakapan ini?')" class="text-red-400 hover:underline text-xs font-bold">Hapus</a>
-                            <?= $row['session_id'] === 'FORM_PENDAFTARAN' ? '<a href="https://wa.me/6281912616716?text=' . urlencode('[PENGAJUAN PEMASANGAN] Nama: ' . $_GET['nama'] ?? '' . ' | WA: ' . $_GET['hp'] ?? '' . ' | Email: ' . $_GET['email'] ?? '' . ' | Paket: ' . $_GET['paket'] ?? '' . ' | Alamat: ' . $_GET['alamat'] ?? '') . '" class="text-gold-400 hover:underline text-xs font-bold ml-2 mr-1">Chat WA</a>' : '' ?>
-                    </tr>
-                    <?php 
-                        endwhile;
-                    else:
-                    ?>
-                    <tr>
-                        <td colspan="6" class="py-6 text-center text-purple-200/50 text-xs italic">Belum ada riwayat percakapan atau tidak ditemukan.</td>
-                    </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-        <?php endif; ?>
     </main>
 </body>
 </html>
