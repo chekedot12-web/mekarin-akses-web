@@ -8,13 +8,35 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
     <script>
         tailwind.config = { theme: { extend: { colors: { 
+            purple: { 900: '#4c1d95', 950: '#1e0a3d' }, 
+            gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
+        } } } }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }
+        .select-style { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' d='M5 3l4 4L4 7Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-right: 12px; background-size: 16px; }
+        .readonly-style { appearance: none; background-color: #1f1235; color: #ffffff; padding-right: 30px; }
+    </style>
+</head>
+<body class="bg-purple-950 text-white font-sans overflow-x-hidden">
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact - Mekarin Akses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script>
+        tailwind.config = { theme: { extend: { colors: { 
             purple: { 900: '#4c1d95', 950: '#1e0a3d' },
             gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
         } } } }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>.glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
-    .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }</style>
+    <!-- NEW START --> { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }</style>
 </head>
 <body class="bg-purple-950 text-white font-sans overflow-x-hidden">
     <nav class="fixed w-full z-[100] glass border-none">
@@ -102,7 +124,7 @@
                 </div>
             </div>
         </div>
-        <!-- Info Box -->
+        <!-- Kontak Updated Section Start -->
         <div class="info-box animate__animated animate__fadeInUp">
             <div class="flex items-start gap-3">
                 <div class="w-8 h-8 bg-gold-500/30 rounded-xl flex items-center justify-center flex-shrink-0"><i class="fas fa-info-circle text-gold-400 text-xl"></i></div>
