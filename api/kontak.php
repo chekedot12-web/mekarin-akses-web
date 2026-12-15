@@ -1,3 +1,81 @@
+<?php
+include 'koneksi.php';
+
+$notif_status = '';
+$notif_pesan = '';
+$wa_redirect_url = '';
+
+// Ambil daftar paket dari database PostgreSQL
+$daftar_paket = [];
+try {
+    $stmt_paket = $pdo->query("SELECT * FROM paket_internet ORDER BY id_paket ASC");
+    $daftar_paket = $stmt_paket->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {
+    $daftar_paket = [];
+}
+
+// Secret key untuk validasi captcha stateless (aman di Vercel serverless)
+$captcha_secret = getenv('ADMIN_SECRET') ?: 'mekarin_akses_captcha_2026';
+
+// Proses Submit Form Pendaftaran & Cek Coverage
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_coverage'])) {
+    $nama = trim($_POST['nama'] ?? '');
+    $alamat = trim($_POST['alamat'] ?? '');
+    $hp = trim($_POST['hp'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $jenis_layanan = trim($_POST['jenis_layanan'] ?? '');
+    $paket_raw = trim($_POST['paket'] ?? '');
+    $harga = trim($_POST['harga'] ?? '');
+    $jawaban_user = trim($_POST['jawaban_captcha'] ?? '');
+    $token_captcha = trim($_POST['token_captcha'] ?? '');
+
+    $expected_token = hash_hmac('sha256', $jawaban_user, $captcha_secret);
+
+    if ($nama === '' || $alamat === '' || $hp === '' || $jenis_layanan === '' || $paket_raw === '') {
+        $notif_status = 'error';
+        $notif_pesan = 'Mohon lengkapi semua kolom yang bertanda wajib (*).';
+    } elseif ($jawaban_user === '' || !hash_equals($expected_token, $token_captcha)) {
+        $notif_status = 'error';
+        $notif_pesan = 'Jawaban verifikasi matematika salah. Silakan hitung kembali dengan benar.';
+    } else {
+        $email_text = $email !== '' ? $email : '-';
+        $harga_text = $harga !== '' ? $harga : 'Menyesuaikan';
+        $pesan_terstruktur = "[PENGAJUAN PEMASANGAN] Nama: {$nama} | WA: {$hp} | Email: {$email_text} | Layanan: {$jenis_layanan} | Paket: {$paket_raw} ({$harga_text}) | Alamat: {$alamat}";
+        $balasan_awal = "Menunggu verifikasi titik ODP & tindak lanjut admin via WhatsApp.";
+
+        try {
+            $stmt_insert = $pdo->prepare("INSERT INTO riwayat_chat (session_id, pesan_user, balasan_bot, waktu) VALUES (:sid, :puser, :pbot, NOW())");
+            $stmt_insert->execute([
+                ':sid' => 'FORM_PENDAFTARAN',
+                ':puser' => $pesan_terstruktur,
+                ':pbot' => $balasan_awal
+            ]);
+
+            $notif_status = 'success';
+            $notif_pesan = "Terima kasih {$nama}! Pengajuan cek jangkauan & pendaftaran Anda berhasil dikirim. Tim teknis kami akan segera memeriksa titik ODP dan menghubungi WhatsApp Anda.";
+
+            $wa_msg = "Halo Admin Mekarin Akses, saya telah mengisi formulir cek jangkauan & pendaftaran:\n\n"
+                    . "Nama: {$nama}\n"
+                    . "No. HP/WA: {$hp}\n"
+                    . "Layanan: {$jenis_layanan}\n"
+                    . "Paket: {$paket_raw} ({$harga_text})\n"
+                    . "Alamat: {$alamat}";
+            $wa_redirect_url = "https://wa.me/6281912616716?text=" . rawurlencode($wa_msg);
+
+            // Reset isian form setelah sukses
+            $_POST = [];
+        } catch (Exception $e) {
+            $notif_status = 'error';
+            $notif_pesan = 'Terjadi kesalahan saat menyimpan data: ' . htmlspecialchars($e->getMessage());
+        }
+    }
+}
+
+// Generate soal matematika baru
+$angka1 = random_int(1, 9);
+$angka2 = random_int(1, 9);
+$captcha_token = hash_hmac('sha256', (string)($angka1 + $angka2), $captcha_secret);
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -7,41 +85,28 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
     <script>
-        tailwind.config = { theme: { extend: { colors: { 
-            purple: { 900: '#4c1d95', 950: '#1e0a3d' }, 
-            gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
-        } } } }
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        purple: { 900: '#4c1d95', 950: '#1e0a3d' },
+                        gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
+                    }
+                }
+            }
+        }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
-        .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }
-        .select-style { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' d='M5 3l4 4L4 7Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-right: 12px; background-size: 16px; }
-        .readonly-style { appearance: none; background-color: #1f1235; color: #ffffff; padding-right: 30px; }
+        .hero-gradient { background: linear-gradient(135deg, rgba(30,10,61,0.85) 0%, rgba(76,29,149,0.75) 100%); }
+        select option { background-color: #1e0a3d; color: #ffffff; }
     </style>
 </head>
 <body class="bg-purple-950 text-white font-sans overflow-x-hidden">
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Contact - Mekarin Akses</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
-    <script>
-        tailwind.config = { theme: { extend: { colors: { 
-            purple: { 900: '#4c1d95', 950: '#1e0a3d' },
-            gold: { 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706' }
-        } } } }
-    </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <style>.glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); }
-    <!-- NEW START --> { background: linear-gradient(135deg, rgba(30,10,61,0.8) 0%, rgba(76,29,149,0.7) 100%); }</style>
-</head>
-<body class="bg-purple-950 text-white font-sans overflow-x-hidden">
+    <!-- Navbar -->
     <nav class="fixed w-full z-[100] glass border-none">
         <div class="max-w-7xl mx-auto px-6 flex justify-between h-20 items-center">
-            <?php include 'koneksi.php'; ?>
             <a href="index.php" class="flex items-center group">
                 <img src="assets/img/logo.png" alt="Logo" class="h-10 mr-3">
                 <span class="text-xl font-black uppercase tracking-tighter italic">Mekarin <span class="text-gold-500">Akses</span></span>
@@ -57,6 +122,8 @@
             </button>
         </div>
     </nav>
+
+    <!-- Mobile Menu -->
     <div id="mobile-menu" class="fixed top-0 left-0 w-full h-full bg-purple-950 z-[90] flex flex-col items-center justify-center space-y-8 text-xl font-black uppercase tracking-wider transition-transform duration-300 transform -translate-x-full md:hidden">
         <button id="close-mobile-menu" class="absolute top-6 right-6 text-white text-3xl focus:outline-none" aria-label="Close mobile menu">
             <i class="fas fa-times"></i>
@@ -66,7 +133,9 @@
         <a href="layanan.php" class="hover:text-gold-400 transition">Layanan & Paket</a>
         <a href="kontak.php" class="text-gold-500 hover:text-gold-400 transition">Kontak Kami</a>
     </div>
-    <header class="relative py-32 md:py-48 flex items-center px-6 overflow-hidden">
+
+    <!-- Hero Section -->
+    <header class="relative py-32 md:py-44 flex items-center px-6 overflow-hidden">
         <div class="absolute inset-0 z-0">
             <img src="assets/img/pagart-male-7090164.jpg" class="w-full h-full object-cover opacity-30" alt="Support">
             <div class="absolute inset-0 hero-gradient"></div>
@@ -106,149 +175,183 @@
             </div>
         </div>
     </header>
-    <section class="py-32 px-6 max-w-7xl mx-auto grid md:grid-cols-2 gap-20 items-stretch">
-        <div>
-            <h2 class="text-4xl font-black mb-10 tracking-tighter uppercase italic">Control <span class="text-gold-500">Center</span></h2>
-            <div class="space-y-8">
-                <div class="glass p-8 rounded-[40px] flex items-center hover:border-gold-500 transition group">
-                    <div class="w-16 h-16 bg-gold-500 rounded-3xl flex items-center justify-center mr-6 shrink-0 group-hover:rotate-12 transition"><i class="fab fa-whatsapp text-purple-950 text-3xl"></i></div>
-                    <div><p class="text-gold-500 text-xs font-black uppercase tracking-wider italic mb-1">VIP Priority Support</p><p class="text-2xl font-bold">+62 819-1261-6716</p></div>
-                </div>
-                <div class="glass p-8 rounded-[40px] flex items-center hover:border-gold-500 transition group">
-                    <div class="w-16 h-16 bg-purple-900 rounded-3xl flex items-center justify-center mr-6 shrink-0 group-hover:rotate-12 transition"><i class="far fa-envelope text-gold-500 text-3xl"></i></div>
-                    <div><p class="text-gold-500 text-xs font-black uppercase tracking-wider italic mb-1">Official Inquiry</p><p class="text-lg md:text-xl font-bold"><a href="mailto:info@mekarinakses.id" class="hover:text-gold-400 transition">info@mekarinakses.id</a></p></div>
-                </div>
-                <div class="glass p-8 rounded-[40px] flex items-center">
-                    <div class="w-16 h-16 bg-purple-900 rounded-3xl flex items-center justify-center mr-6 shrink-0"><i class="fas fa-map-marker-alt text-gold-500 text-3xl"></i></div>
-                    <div><p class="text-gold-500 text-xs font-black uppercase tracking-wider italic mb-1">HQ Location</p><p class="text-xl font-bold">Denpasar, Bali - ID</p></div>
-                </div>
-            </div>
-        </div>
-        <!-- Kontak Updated Section Start -->
-        <div class="info-box animate__animated animate__fadeInUp">
-            <div class="flex items-start gap-3">
-                <div class="w-8 h-8 bg-gold-500/30 rounded-xl flex items-center justify-center flex-shrink-0"><i class="fas fa-info-circle text-gold-400 text-xl"></i></div>
-                <div>
-                    <p class="font-bold text-gold-400 uppercase tracking-wider text-sm mb-1">Tim teknis kami akan melakukan pengecekan titik ODP berdasarkan alamat yang Anda masukkan dan menghubungi Anda melalui WhatsApp.</p>
-                    <p class="text-purple-300/70 text-xs">Kami akan verifikasi ketersediaan area dan mengatur janjian teknis terdekat.</p>
-                </div>
-            </div>
+
+    <!-- Section Utama: Judul Tengah di Bawah Hero + Control Center (Kiri) & Formulir Terpadu (Kanan) -->
+    <section id="formulir-section" class="py-24 px-6 max-w-7xl mx-auto">
+        <!-- Judul Utama Section di Tengah -->
+        <div class="text-center max-w-3xl mx-auto mb-16">
+            <span class="inline-block rounded-full bg-gold-500/20 border border-gold-500/40 px-4 py-1 text-xs font-black uppercase tracking-widest text-gold-400 mb-3">Layanan Pemasangan Baru</span>
+            <h2 class="text-3xl md:text-5xl font-black tracking-tighter uppercase italic text-white">
+                Formulir Cek Jangkauan <span class="text-gold-500">&amp; Pendaftaran</span>
+            </h2>
+            <p class="text-white/75 text-sm md:text-base mt-3">Lengkapi data lokasi dan pilihan paket Anda di bawah ini, atau hubungi langsung pusat kendali kami di samping.</p>
         </div>
 
-        <!-- Form Check Coverage & Pendaftaran -->
-        <div class="max-w-6xl mx-auto">
-            <h2 class="text-3xl font-black mb-8 text-center text-gold-500 uppercase tracking-widest italic">FORMULIR CEK JANGKAUAN & PENDAFTARAN</h2>
+        <!-- Grid 2 Kolom Sejajar: Kiri Control Center, Kanan 1 Kartu Form Utuh -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 2.5rem; align-items: start;">
+            
+            <!-- Kolom Kiri: Control Center -->
+            <div>
+                <h3 class="text-3xl md:text-4xl font-black mb-8 tracking-tighter uppercase italic">Control <span class="text-gold-500">Center</span></h3>
+                <div class="space-y-6">
+                    <div class="glass p-7 rounded-[32px] flex items-center hover:border-gold-500 transition group">
+                        <div class="w-16 h-16 bg-gold-500 rounded-2xl flex items-center justify-center mr-6 shrink-0 group-hover:rotate-12 transition">
+                            <i class="fab fa-whatsapp text-purple-950 text-3xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gold-500 text-xs font-black uppercase tracking-wider italic mb-1">VIP Priority Support</p>
+                            <p class="text-xl md:text-2xl font-bold">+62 819-1261-6716</p>
+                        </div>
+                    </div>
 
-            <!-- Stepper -->
-            <div class="flex justify-center mb-4 gap-2">
-                <div class="badge-step badge-1 active" aria-label="Step 1: Data Diri">1</div>
-                <div class="badge-step badge-2" aria-label="Step 2: Pilihan Paket">2</div>
-                <div class="badge-step badge-3" aria-label="Step 3: Verifikasi">3</div>
+                    <div class="glass p-7 rounded-[32px] flex items-center hover:border-gold-500 transition group">
+                        <div class="w-16 h-16 bg-purple-900 rounded-2xl flex items-center justify-center mr-6 shrink-0 group-hover:rotate-12 transition">
+                            <i class="far fa-envelope text-gold-500 text-3xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gold-500 text-xs font-black uppercase tracking-wider italic mb-1">Official Inquiry</p>
+                            <p class="text-lg md:text-xl font-bold">
+                                <a href="mailto:info@mekarinakses.id" class="hover:text-gold-400 transition">info@mekarinakses.id</a>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="glass p-7 rounded-[32px] flex items-center hover:border-gold-500 transition group">
+                        <div class="w-16 h-16 bg-purple-900 rounded-2xl flex items-center justify-center mr-6 shrink-0 group-hover:rotate-12 transition">
+                            <i class="fas fa-map-marker-alt text-gold-500 text-3xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-gold-500 text-xs font-black uppercase tracking-wider italic mb-1">HQ Location</p>
+                            <p class="text-xl font-bold">Denpasar, Bali - ID</p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Bagian 1: Data Diri -->
-            <div id="step-1" class="form-step active">
-                <div class="glass p-8 rounded-3xl border-gold-500/30 bg-purple-900/40 shadow-lg mb-8">
-                    <h3 class="text-xl font-black uppercase tracking-wider text-gold-400 mb-4">Bagian 1: Data Diri</h3>
-                    <form id="pendaftaran-form">
+            <!-- Kolom Kanan: 1 Kartu Formulir Gabungan Lengkap -->
+            <div class="glass p-8 md:p-10 rounded-[2.5rem] border border-gold-500/30 bg-purple-900/30 shadow-2xl">
+                <?php if ($notif_status !== ''): ?>
+                    <div class="mb-6 p-4 rounded-2xl border text-sm font-medium <?php echo $notif_status === 'success' ? 'bg-emerald-600/90 border-emerald-400 text-white' : 'bg-red-600/90 border-red-400 text-white'; ?>">
+                        <p><?php echo htmlspecialchars($notif_pesan); ?></p>
+                        <?php if ($wa_redirect_url !== ''): ?>
+                            <a href="<?php echo htmlspecialchars($wa_redirect_url); ?>" target="_blank" class="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-white text-emerald-950 font-black rounded-xl text-xs uppercase tracking-wider hover:bg-emerald-100 transition">
+                                <i class="fab fa-whatsapp text-base"></i> Konfirmasi Cepat via WhatsApp
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <form method="POST" action="#formulir-section" class="space-y-8">
+                    <!-- Bagian 1: Data Diri -->
+                    <div>
+                        <div class="flex items-center gap-3 mb-4 pb-2 border-b border-white/10">
+                            <span class="w-7 h-7 rounded-full bg-gold-500 text-purple-950 font-black text-xs flex items-center justify-center shrink-0">1</span>
+                            <h3 class="text-lg font-black uppercase tracking-wider text-gold-400">Data Diri</h3>
+                        </div>
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Nama Lengkap <span class="text-red-400">*</span></label>
-                                <input type="text" id="fm-nama" name="nama" required class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="Nama lengkap lengkap">
+                                <label for="fm-nama" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Nama Lengkap <span class="text-red-400">*</span></label>
+                                <input type="text" id="fm-nama" name="nama" required value="<?php echo htmlspecialchars($_POST['nama'] ?? ''); ?>" class="w-full bg-purple-950/80 border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm text-white placeholder-purple-200/50" placeholder="Masukkan nama lengkap Anda">
                             </div>
                             <div>
-                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Alamat Lengkap Pemasangan <span class="text-red-400">*</span></label>
-                                <textarea id="fm-alamat" name="alamat" required rows="3" class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="Jl. Raya Sunset Road, Gang/No. Rumah, Kecamatan..."></textarea>
+                                <label for="fm-alamat" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Alamat Lengkap Pemasangan <span class="text-red-400">*</span></label>
+                                <textarea id="fm-alamat" name="alamat" required rows="3" class="w-full bg-purple-950/80 border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm text-white placeholder-purple-200/50" placeholder="Jl. Raya Sunset Road, Gang/No. Rumah, Kecamatan..."><?php echo htmlspecialchars($_POST['alamat'] ?? ''); ?></textarea>
                             </div>
-                            <div>
-                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Nomor HP / WhatsApp <span class="text-red-400">*</span></label>
-                                <input type="tel" id="fm-hp" name="hp" required class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="08xxxxxxxxxx">
-                            </div>
-                            <div>
-                                <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Email (Opsional)</label>
-                                <input type="email" id="fm-email" name="email" class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white placeholder-purple-200/70" placeholder="nama@email.com">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="fm-hp" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Nomor HP / WhatsApp <span class="text-red-400">*</span></label>
+                                    <input type="tel" id="fm-hp" name="hp" required value="<?php echo htmlspecialchars($_POST['hp'] ?? ''); ?>" class="w-full bg-purple-950/80 border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm text-white placeholder-purple-200/50" placeholder="08xxxxxxxxxx">
+                                </div>
+                                <div>
+                                    <label for="fm-email" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Email (Opsional)</label>
+                                    <input type="email" id="fm-email" name="email" value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>" class="w-full bg-purple-950/80 border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm text-white placeholder-purple-200/50" placeholder="nama@email.com">
+                                </div>
                             </div>
                         </div>
-                        <button type="button" id="btn-step-2" class="w-full py-4 bg-gold-500 text-purple-950 font-black rounded-3xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic mt-6">
-                            Lanjut ke Langkah 2 <i class="fas fa-arrow-right ml-2"></i>
-                        </button>
-                    </form>
-                </div>
-            </div>
+                    </div>
 
-            <!-- Bagian 2: Pilihan Paket Internet -->
-            <div id="step-2" class="form-step">
-                <div class="glass p-8 rounded-3xl border-gold-500/30 bg-purple-900/40 shadow-lg mb-8">
-                    <h3 class="text-xl font-black uppercase tracking-wider text-gold-400 mb-4">Bagian 2: Pilihan Paket Internet</h3>
-                    
-                    <!-- Load packages via AJAX -->
-                    <div id="paket-loading" class="mb-4">
-                        <p class="text-purple-300/70 text-sm">Memuat daftar paket...</p>
-                    </div>
-                    <div id="paket-list"></div>
-                    
-                    <div class="mt-6">
-                        <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Paket Internet <span class="text-red-400">*</span></label>
-                        <select id="fm-paket" name="paket" required class="select-style w-full">
-                            <option value="" disabled selected>-- Pilih Paket Internet --</option>
-                        </select>
-                    </div>
-                    
-                    <div class="mt-4">
-                        <label class="block text-white/90 not-italic text-sm font-semibold uppercase tracking-wider mb-2">Estimasi Harga <span class="text-red-400">*</span></label>
-                        <input type="text" id="fm-harga" name="harga" readonly class="readonly-style w-full" readonly>
-                    </div>
-                    
-                    <script>
-                        // Fetch packages from database
-                        fetch('api/get_paket.php')
-                            .then(response => response.json())
-                            .then(data => {
-                                const select = document.getElementById('fm-paket');
-                                data.forEach(paket => {
-                                    const option = document.createElement('option');
-                                    option.value = paket.nama_paket + '|' + paket.harga;
-                                    option.textContent = paket.nama_paket + ' - ' + paket.kecepatan + ' (' + 'Rp ' + paket.harga + '/bln)';
-                                    select.appendChild(option);
-                                });
-                            })
-                            .catch(error => {
-                                console.error('Error fetching packages:', error);
-                            });
-                        
-                        // Update harga when paket selected
-                        document.getElementById('fm-paket').addEventListener('change', function() {
-                            const selected = this.options[this.selectedIndex];
-                            const harga = selected.getAttribute('data-harga');
-                            document.getElementById('fm-harga').value = 'Rp ' + harga + '/bln';
-                        });
-                    </script>
-                    
-                    <button type="button" id="btn-step-3" class="w-full py-4 bg-gold-500 text-purple-950 font-black rounded-3xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic mt-6">
-                        Lanjut ke Langkah 3 <i class="fas fa-arrow-right ml-2"></i>
-                    </button>
-                </div>
-            </div>
+                    <!-- Bagian 2: Pilihan Layanan & Paket Internet -->
+                    <div>
+                        <div class="flex items-center gap-3 mb-4 pb-2 border-b border-white/10">
+                            <span class="w-7 h-7 rounded-full bg-gold-500 text-purple-950 font-black text-xs flex items-center justify-center shrink-0">2</span>
+                            <h3 class="text-lg font-black uppercase tracking-wider text-gold-400">Pilihan Layanan &amp; Paket</h3>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="fm-layanan" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Jenis Layanan <span class="text-red-400">*</span></label>
+                                <select id="fm-layanan" name="jenis_layanan" required style="background-color: #1e0a3d; color: #ffffff;" class="w-full border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm">
+                                    <option value="Rumahan" <?php echo (($_POST['jenis_layanan'] ?? '') === 'Rumahan') ? 'selected' : ''; ?>>Rumahan (Home Broadband)</option>
+                                    <option value="Bisnis" <?php echo (($_POST['jenis_layanan'] ?? '') === 'Bisnis') ? 'selected' : ''; ?>>Bisnis (Business Dedicated &amp; Corporate)</option>
+                                </select>
+                            </div>
 
-            <!-- Bagian 3: Verifikasi Keamanan -->
-            <div id="step-3" class="form-step">
-                <div class="glass p-8 rounded-3xl border-gold-500/30 bg-purple-900/40 shadow-lg mb-8">
-                    <h3 class="text-xl font-black uppercase tracking-wider text-gold-400 mb-4">Bagian 3: Verifikasi Keamanan</h3>
-                    
-<div class="mb-6">
-                        <span class="font-bold text-white text-sm">Soal Matematika:</span> <span id="soal-pertambahan" class="text-gold-400 font-medium"></span> = <input type="number" id="jawaban-captcha" min="0" max="100" class="w-full bg-purple-900 border border-white/15 rounded-xl px-5 py-3 outline-none focus-border-gold-500 transition text-sm text-white mt-2">
-                        <button type="button" id="btn-refresh-captcha" class="mt-3 w-full py-3 bg-purple-900 text-gold-400 font-black rounded-xl text-sm uppercase tracking-wider hover:bg-gold-500/80 transition mt-2">Refresh Soal</button>
+                            <div>
+                                <label for="fm-paket" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Paket Internet <span class="text-red-400">*</span></label>
+                                <select id="fm-paket" name="paket" required style="background-color: #1e0a3d; color: #ffffff;" class="w-full border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm">
+                                    <option value="" disabled selected>-- Pilih Paket Internet --</option>
+                                    <?php foreach ($daftar_paket as $pkt): 
+                                        $nama_pkt = $pkt['nama_paket'] ?? 'Paket Internet';
+                                        $kecepatan_pkt = $pkt['kecepatan'] ?? '';
+                                        $harga_raw = $pkt['harga'] ?? 0;
+                                        $harga_fmt = is_numeric($harga_raw) ? 'Rp ' . number_format((float)$harga_raw, 0, ',', '.') . ' / bulan' : (string)$harga_raw;
+                                        $kat_raw = strtolower($pkt['kategori'] ?? $nama_pkt);
+                                        $kat_norm = (strpos($kat_raw, 'bisnis') !== false || strpos($kat_raw, 'dedicated') !== false || strpos($kat_raw, 'corp') !== false || strpos($kat_raw, 'pro') !== false) ? 'Bisnis' : 'Rumahan';
+                                        $label_opsi = trim($nama_pkt . ($kecepatan_pkt !== '' ? ' - ' . $kecepatan_pkt : ''));
+                                    ?>
+                                        <option value="<?php echo htmlspecialchars($label_opsi); ?>" data-kategori="<?php echo $kat_norm; ?>" data-harga="<?php echo htmlspecialchars($harga_fmt); ?>">
+                                            <?php echo htmlspecialchars($label_opsi . ' (' . $harga_fmt . ')'); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                    <option value="Konsultasi / Cek Area Terlebih Dahulu" data-kategori="Semua" data-harga="Menyesuaikan hasil survei">
+                                        Konsultasi / Cek Area Terlebih Dahulu
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="fm-harga" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-1.5">Estimasi Harga</label>
+                                <input type="text" id="fm-harga" name="harga" readonly class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm font-bold text-gold-400 outline-none" placeholder="Otomatis muncul setelah memilih paket">
+                            </div>
+                        </div>
                     </div>
-                    
-                    <div class="info-box">
-                        <p class="text-purple-300/70 text-xs">Captcha ini digunakan untuk mencegah pengiriman spam. Jawab soal matematika sederhana di bawah ini.</p>
+
+                    <!-- Bagian 3: Verifikasi Keamanan & Info ODP -->
+                    <div>
+                        <div class="flex items-center gap-3 mb-4 pb-2 border-b border-white/10">
+                            <span class="w-7 h-7 rounded-full bg-gold-500 text-purple-950 font-black text-xs flex items-center justify-center shrink-0">3</span>
+                            <h3 class="text-lg font-black uppercase tracking-wider text-gold-400">Verifikasi Keamanan</h3>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="jawaban-captcha" class="block text-white/90 text-xs font-bold uppercase tracking-wider mb-2">
+                                Soal Matematika: <span class="text-gold-400 text-base font-black ml-1"><?php echo $angka1 . ' + ' . $angka2; ?> = ?</span> <span class="text-red-400">*</span>
+                            </label>
+                            <input type="hidden" name="token_captcha" value="<?php echo htmlspecialchars($captcha_token); ?>">
+                            <input type="number" id="jawaban-captcha" name="jawaban_captcha" required min="0" max="100" class="w-full bg-purple-950/80 border border-white/15 rounded-xl px-4 py-3 outline-none focus:border-gold-500 transition text-sm text-white placeholder-purple-200/50" placeholder="Masukkan hasil penjumlahan di atas">
+                        </div>
+
+                        <!-- Kotak Informasi Pengecekan ODP (Tergabung di Dalam Form) -->
+                        <div class="p-4 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-start gap-3">
+                            <div class="w-8 h-8 bg-gold-500/20 rounded-xl flex items-center justify-center shrink-0 mt-0.5">
+                                <i class="fas fa-info-circle text-gold-400 text-base"></i>
+                            </div>
+                            <div>
+                                <p class="font-bold text-gold-400 text-xs leading-relaxed">
+                                    Tim teknis kami akan melakukan pengecekan titik ODP berdasarkan alamat yang Anda masukkan dan menghubungi Anda melalui WhatsApp.
+                                </p>
+                                <p class="text-white/70 text-[11px] mt-1">
+                                    Kami akan memverifikasi ketersediaan jaringan dan menjadwalkan survei/pemasangan terdekat.
+                                </p>
+                            </div>
+                        </div>
                     </div>
-                    
-                    <button type="submit" id="btn-submit-form" class="w-full py-5 bg-gold-500 text-purple-950 font-black rounded-3xl shadow-xl shadow-gold-500/20 hover:scale-[1.02] transition uppercase tracking-wider text-sm italic mt-6">
-                        KIRIM PENGAJUAN <i class="fas fa-paper-plane ml-2"></i>
+
+                    <button type="submit" name="submit_coverage" class="w-full py-4 bg-gold-500 text-purple-950 font-black rounded-2xl shadow-xl shadow-gold-500/20 hover:bg-gold-400 hover:scale-[1.01] transition uppercase tracking-wider text-sm italic">
+                        Kirim Pengajuan <i class="fas fa-paper-plane ml-2"></i>
                     </button>
-                </div>
+                </form>
             </div>
+        </div>
     </section>
 
     <!-- Section Informasi Operasional & Peta Lokasi -->
@@ -259,14 +362,14 @@
                 <div class="flex items-start gap-4">
                     <div class="w-10 h-10 bg-gold-500/20 text-gold-400 rounded-2xl flex items-center justify-center shrink-0"><i class="fas fa-clock"></i></div>
                     <div>
-                        <p class="text-white/90 font-semibold text-sm">Layanan Kantor & Administrasi</p>
-                        <p class="text-purple-300/80 text-sm">Senin – Sabtu, 08.00–17.00 WITA</p>
+                        <p class="text-white/90 font-semibold text-sm">Layanan Kantor &amp; Administrasi</p>
+                        <p class="text-purple-300/80 text-sm">Senin &ndash; Sabtu, 08.00&ndash;17.00 WITA</p>
                     </div>
                 </div>
                 <div class="flex items-start gap-4">
                     <div class="w-10 h-10 bg-gold-500/20 text-gold-400 rounded-2xl flex items-center justify-center shrink-0"><i class="fas fa-headset"></i></div>
                     <div>
-                        <p class="text-white/90 font-semibold text-sm">Dukungan NOC & Penanganan Gangguan</p>
+                        <p class="text-white/90 font-semibold text-sm">Dukungan NOC &amp; Penanganan Gangguan</p>
                         <p class="text-purple-300/80 text-sm">24/7 (via WhatsApp +62 819-1261-6716)</p>
                     </div>
                 </div>
@@ -288,7 +391,6 @@
     <footer class="bg-purple-950/90 border-t border-white/10 pt-16 pb-24 md:pb-12 text-white/85">
       <div class="max-w-7xl mx-auto px-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-12 border-b border-white/10">
-          <!-- Kolom 1: Brand & Identitas -->
           <div class="lg:col-span-3 space-y-4">
             <a href="index.php" class="inline-flex items-center gap-3">
               <img src="assets/img/logo.png" alt="Logo PT. Mekarin Akses Benjaya" class="h-12 w-auto">
@@ -297,11 +399,10 @@
               </span>
             </a>
             <p class="text-sm leading-relaxed text-white/80">
-              PT. Mekarin Akses Benjaya — Mitra Reseller Resmi PT Jinom Network Indonesia yang menghadirkan solusi konektivitas fiber optik dan infrastruktur IT andal di Bali.
+              PT. Mekarin Akses Benjaya &mdash; Mitra Reseller Resmi PT Jinom Network Indonesia yang menghadirkan solusi konektivitas fiber optik dan infrastruktur IT andal di Bali.
             </p>
           </div>
 
-          <!-- Kolom 2: Get in Touch -->
           <div class="lg:col-span-3 space-y-3">
             <h3 class="text-sm font-black uppercase tracking-wider text-gold-400">Hubungi Kami</h3>
             <ul class="space-y-3 text-sm text-white/85">
@@ -320,7 +421,6 @@
             </ul>
           </div>
 
-          <!-- Kolom 3: Layanan -->
           <div class="lg:col-span-2 space-y-3">
             <h3 class="text-sm font-black uppercase tracking-wider text-gold-400">Layanan</h3>
             <ul class="space-y-2.5 text-sm text-white/85">
@@ -331,7 +431,6 @@
             </ul>
           </div>
 
-          <!-- Kolom 4: Navigasi -->
           <div class="lg:col-span-2 space-y-3">
             <h3 class="text-sm font-black uppercase tracking-wider text-gold-400">Navigasi</h3>
             <ul class="space-y-2.5 text-sm text-white/85">
@@ -342,7 +441,6 @@
             </ul>
           </div>
 
-          <!-- Kolom 5: Sosial Media & Jam Operasional -->
           <div class="lg:col-span-2 space-y-4">
             <h3 class="text-sm font-black uppercase tracking-wider text-gold-400">Terhubung</h3>
             <div class="flex items-center gap-3">
@@ -357,7 +455,7 @@
               </a>
             </div>
             <p class="text-xs leading-relaxed text-white/75">
-              Kantor: Senin–Sabtu, 08.00–17.00 WITA<br>
+              Kantor: Senin&ndash;Sabtu, 08.00&ndash;17.00 WITA<br>
               NOC &amp; Gangguan: 24/7
             </p>
           </div>
@@ -369,7 +467,9 @@
         </div>
       </div>
     </footer>
-            <div id="chatbot-ui">
+
+    <!-- Chatbot UI -->
+    <div id="chatbot-ui">
         <button id="chatbot-toggle" class="fixed bottom-6 right-6 z-50 w-16 h-16 md:w-20 md:h-20 bg-gold-500 rounded-3xl shadow-lg flex items-center justify-center hover:scale-110 transition group"><i class="fas fa-comment-dots text-purple-950 text-4xl"></i></button>
         <div id="chatbot-window" class="hidden fixed bottom-24 right-6 w-[calc(100vw-2rem)] md:w-[500px] lg:w-[600px] h-[500px] max-h-[80vh] flex flex-col shadow-2xl rounded-2xl z-50 overflow-hidden border border-white/10">
             <div class="bg-purple-900 p-5 flex justify-between items-center border-b border-white/10 font-black tracking-widest text-[15px] font-medium leading-relaxed uppercase text-gold-400"><span>Mekarin Bot Assistant</span><button id="close-chat"><i class="fas fa-times"></i></button></div>
@@ -379,37 +479,56 @@
                 <input type="text" id="chat-input" class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-[15px] font-medium leading-relaxed outline-none focus:border-gold-500 transition text-white" placeholder="Ketik pertanyaan...">
                 <button id="send-chat" class="w-10 h-10 bg-gold-500 text-purple-950 rounded-xl flex items-center justify-center hover:scale-105 transition"><i class="fas fa-paper-plane"></i></button>
             </div>
-
         </div>
     </div>
-    <!-- Chatbot Logic -->
+
     <script src="js/chatbot.js"></script>
     <script>
-        document.getElementById('btn-submit-coverage').addEventListener('click', function () {
-            const nameInput = document.getElementById('cov-name');
-            const addressInput = document.getElementById('cov-address');
-            const notification = document.getElementById('cov-notification');
+        // Filter paket sesuai Jenis Layanan (Rumahan / Bisnis) & update estimasi harga
+        const selectLayanan = document.getElementById('fm-layanan');
+        const selectPaket = document.getElementById('fm-paket');
+        const inputHarga = document.getElementById('fm-harga');
 
-            const name = nameInput.value.trim();
-            const address = addressInput.value.trim();
+        function filterPaketByLayanan() {
+            const layananDipilih = selectLayanan.value;
+            let adaYangCocok = false;
 
-            if (!name || !address) {
-                notification.className = 'rounded-2xl px-4 py-3 text-sm font-medium bg-red-600/90 border border-red-400 text-white';
-                notification.innerHTML = 'Mohon lengkapi Full Name dan Address terlebih dahulu sebelum melakukan pengecekan coverage.<br><br><a href="https://wa.me/6281912616716" class="underline hover:text-purple-100 mt-2 inline-block">Hubungi Admin via WhatsApp</a>';
-                notification.classList.remove('hidden');
-                return;
+            Array.from(selectPaket.options).forEach(opt => {
+                if (!opt.value) return; // lewati placeholder
+                const kat = opt.getAttribute('data-kategori');
+                if (kat === 'Semua' || kat === layananDipilih) {
+                    opt.hidden = false;
+                    opt.disabled = false;
+                    if (kat === layananDipilih) adaYangCocok = true;
+                } else {
+                    opt.hidden = true;
+                    opt.disabled = true;
+                }
+            });
+
+            // Jika ternyata di database tidak ada paket khusus kategori tersebut, tampilkan semua agar dropdown tidak kosong
+            if (!adaYangCocok) {
+                Array.from(selectPaket.options).forEach(opt => {
+                    if (!opt.value) return;
+                    opt.hidden = false;
+                    opt.disabled = false;
+                });
             }
 
-            notification.className = 'rounded-2xl px-4 py-3 text-sm font-medium bg-emerald-600/90 border border-emerald-400 text-white';
-            notification.textContent = `Terima kasih ${name}, data alamat Anda sedang diteruskan ke tim teknis untuk pengecekan titik ODP terdekat...`;
-            notification.classList.remove('hidden');
+            selectPaket.value = '';
+            inputHarga.value = '';
+        }
 
-            const message = `Halo Admin Mekarin Akses, saya ingin melakukan pengecekan coverage layanan.\n\nNama: ${name}\nAlamat: ${address}`;
-            const whatsappUrl = `https://wa.me/6281912616716?text=${encodeURIComponent(message)}`;
-            window.open(whatsappUrl, '_blank');
+        selectLayanan.addEventListener('change', filterPaketByLayanan);
+        selectPaket.addEventListener('change', function () {
+            const selected = this.options[this.selectedIndex];
+            inputHarga.value = selected ? (selected.getAttribute('data-harga') || '') : '';
         });
-    </script>
-    <script>
+
+        // Jalankan filter awal saat halaman dimuat
+        filterPaketByLayanan();
+
+        // Toggle Mobile Menu
         const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
         const mobileMenu = document.getElementById('mobile-menu');
         const closeMobileMenu = document.getElementById('close-mobile-menu');
@@ -419,13 +538,10 @@
                 mobileMenu.classList.remove('-translate-x-full');
                 mobileMenu.classList.add('translate-x-0');
             });
-
             closeMobileMenu.addEventListener('click', () => {
                 mobileMenu.classList.remove('translate-x-0');
                 mobileMenu.classList.add('-translate-x-full');
             });
-
-            // Close mobile menu when a link is clicked
             mobileMenu.querySelectorAll('a').forEach(link => {
                 link.addEventListener('click', () => {
                     mobileMenu.classList.remove('translate-x-0');
@@ -436,4 +552,3 @@
     </script>
 </body>
 </html>
-
