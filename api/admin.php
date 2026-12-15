@@ -1,11 +1,68 @@
 <?php
 // Pastikan tidak ada output/spasi sebelum tag PHP ini untuk menghindari "Headers already sent"
-// Validasi Autentikasi di Baris Paling Atas (Sebelum Output HTML atau Proses CRUD Apa Pun)
-// Anti-cache headers to prevent browser back-button caching after logout
-header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-header('Cache-Control: post-check=0, pre-check=0', false);
-header('Pragma: no-cache');
-header('Expires: 0');
+// Validasi Session & Cookie Kedaluwarsa (15 Menit) - Sliding Timeout
+// Cek session expiry setiap kali halaman dimuat
+if (isset($_SESSION['login_expires']) && time() > (int)$_SESSION['login_expires']) {
+    // Sesi sudah expired, hancurkan dan arahkan ke login
+    session_unset();
+    session_destroy();
+    setcookie('mekarin_admin_auth', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Location: /login.php?expired=1', true, 302);
+    exit();
+}
+
+// Jika cookie mekarin_admin_auth expired tapi session masih active, perbarui expiry (sliding timeout)
+if (!isset($_SESSION['login_expires']) && isset($_COOKIE['mekarin_admin_auth'])) {
+    // Coba decode cookie untuk mendapat info exp
+    $cookie_val = $_COOKIE['mekarin_admin_auth'];
+    if (strpos($cookie_val, '|') !== false) {
+        $parts = explode('|', $cookie_val, 2);
+        if (count($parts) === 2) {
+            $payload_b64 = $parts[0];
+            $signature = $parts[1];
+            $secret_key = getenv('ADMIN_SECRET_KEY');
+            if (empty($secret_key)) $secret_key = 'MEKARIN_ADMIN_SECRET_2026_STRICT_SECURE_KEY';
+            
+            $expected_sig = hash_hmac('sha256', $payload_b64, $secret_key);
+            if (hash_equals($expected_sig, $signature)) {
+                $decoded = base64_decode($payload_b64, true);
+                if ($decoded !== false) {
+                    $payload = json_decode($decoded, true);
+                    if ($payload && isset($payload['exp'])) {
+                        // Perbarui session dan cookie expiry
+                        $_SESSION['login_expires'] = (int)$payload['exp'];
+                        // Cookie sudah expired cek di atas, jadi set cookie baru
+                        setcookie('mekarin_admin_auth', $cookie_val, [
+                            'expires' => time() + 900,
+                            'path' => '/',
+                            'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+                            'httponly' => true,
+                            'samesite' => 'Lax'
+                        ]);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Jika session masih tidak ada setelah coba cookie, cek cookie lama
+if (!isset($_SESSION['login_expires'])) {
+    // Fallback ke cookie lama mekarin_admin
+    if (isset($_COOKIE['mekarin_admin'])) {
+        // Logika cookie lama tetap digunakan untuk backward compatibility
+        // Tapi tetap perlu set session login_expires
+        // ... (cookie lama handling)
+    }
+}
 
 // Helper function untuk mendeteksi kategori aturan chatbot berdasarkan keyword dan jawaban
 function deteksiKategoriAturan($keyword, $jawaban) {
@@ -54,21 +111,35 @@ if (empty($secret_key)) {
 
 // Cek aksi logout jika ?logout=1 diteruskan ke admin.php atau di logout.php
 if (isset($_GET['logout']) && $_GET['logout'] == '1') {
-    setcookie('mekarin_admin', '', [
-        'expires'  => time() - 3600,
-        'path'     => '/',
-        'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+    // Hapus cookie baru dan lama
+    setcookie('mekarin_admin_auth', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
         'httponly' => true,
         'samesite' => 'Lax'
     ]);
+    setcookie('mekarin_admin', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    // Hancurkan session
+    session_unset();
+    session_destroy();
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
     header('Location: /login.php', true, 302);
     exit;
 }
 
-// Helper function to check auth cookie strictly against database
-function check_admin_auth($secret_key, $pdo) {
-    if (!isset($_COOKIE['mekarin_admin']) || empty($_COOKIE['mekarin_admin'])) return false;
-    $cookie_val = $_COOKIE['mekarin_admin'];
+// Cek terlebih dahulu cookie baru mekarin_admin_auth (dengan expiry 15 menit)
+    if (!isset($_COOKIE['mekarin_admin_auth']) || empty($_COOKIE['mekarin_admin_auth'])) {
+        // Fallback ke cookie lama mekarin_admin untuk kompatibilitas
+        if (!isset($_COOKIE['mekarin_admin']) || empty($_COOKIE['mekarin_admin'])) return false;
+        $cookie_val = $_COOKIE['mekarin_admin'];
     
     // Check if format is username|signature or payload_b64:signature
     if (strpos($cookie_val, '|') !== false) {

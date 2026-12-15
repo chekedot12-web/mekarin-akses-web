@@ -77,10 +77,21 @@ $auth = check_admin_auth($secret_key, $pdo);
 
 // Jika sudah login, langsung arahkan ke /admin.php
 if ($auth) {
+    // Perpanjang session expiry setiap kali login (sliding timeout)
+    $_SESSION['login_expires'] = time() + 900; // 15 menit
+    
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
     header('Location: /admin.php', true, 302);
     exit();
+}
+
+// Notifikasi jika sesi sudah berakhir
+if (isset($_GET['expired']) && $_GET['expired'] == '1') {
+    echo '<div class="mb-6 p-4 rounded-xl bg-amber-600/90 border border-amber-500/50 text-white text-sm text-center font-shadow shadow-lg">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            Sesi login Anda telah berakhir setelah 15 menit tidak aktif. Silakan masuk kembali.
+          </div>';
 }
 
 $error = '';
@@ -102,8 +113,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $signature = hash_hmac('sha256', $row['username'], $secret_key);
             $cookie_value = $row['username'] . '|' . $signature;
 
-            setcookie('mekarin_admin', $cookie_value, [
-                'expires'  => time() + (86400 * 7),
+            setcookie('mekarin_admin_auth', $cookie_value, [
+                'expires'  => time() + 900,
                 'path'     => '/',
                 'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on',
                 'httponly' => true,
